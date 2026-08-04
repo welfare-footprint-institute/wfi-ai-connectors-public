@@ -2,11 +2,13 @@
 
 This repository contains public, read-only connector specifications for AI tools that need to retrieve selected files from the WFI Scientific Canon.
 
-The canonical scientific content is not stored here. It lives in:
+The canonical scientific content is not stored here. The connectors retrieve the curated public Canon mirror:
 
 `welfare-footprint-institute/wfi-scientific-canon-public`
 
-This repository only provides connector files, such as OpenAPI schemas for Custom GPT Actions.
+The private internal Canon may contain review-tracked changes before they are propagated to the public mirror. This repository cannot retrieve those private branches and must not imply that the public snapshot is necessarily the newest internal scientific state.
+
+This repository only provides connector files, such as OpenAPI schemas for Custom GPT Actions and a local MCP adapter.
 
 ## Current connectors
 
@@ -14,7 +16,7 @@ This repository only provides connector files, such as OpenAPI schemas for Custo
 
 - `chatgpt-actions/wfi-canon-reader.openapi.yaml`
 
-This OpenAPI schema allows a Custom GPT to retrieve selected live files from the WFI Scientific Canon repository using public raw GitHub URLs.
+This OpenAPI schema allows a Custom GPT to retrieve selected live files from the public WFI Scientific Canon mirror using public raw GitHub URLs.
 
 The schema can be imported from:
 
@@ -24,21 +26,29 @@ The schema can be imported from:
 
 - `mcp/` (documentation) and `src/` (implementation)
 
-A local stdio MCP server that makes the public WFI Scientific Canon available to
-MCP-compatible clients such as Claude Code and similar tools.
+A local stdio MCP server that makes the public WFI Scientific Canon available to MCP-compatible clients such as Claude Code and similar tools.
 
 Key properties:
 
-- It reads the **live public canon index** (`canon_index.yaml`) from the canon
-  repository and exposes only entries that index declares as AI-accessible.
-- It is **read-only and index-driven**. It performs no GitHub writes, opens no
-  issues or PRs, and accesses no private repositories.
-- It **does not duplicate canon content**. It retrieves and returns source
-  material; it does not summarize or invent scientific content.
-- The canon structure is **not hard-coded** in the server. The only hard-coded
-  default is the canon index URL, which is overridable via `WFI_CANON_INDEX_URL`.
+- It reads the **live public Canon index** (`canon_index.yaml`) from the public-mirror repository and exposes only entries that index declares as AI-accessible.
+- It is **read-only and index-driven**. It performs no GitHub writes, opens no issues or PRs, and accesses no private repositories.
+- It **does not duplicate Canon content**. It retrieves and returns source material; it does not summarize or invent scientific content.
+- The Canon structure is **not hard-coded** in the server. The only hard-coded default is the public Canon index URL, which is overridable via `WFI_CANON_INDEX_URL`.
+- Orientation prompts are designed not to hard-code the obsolete four-level causal-chain formulation. Once the public mirror includes the reviewed architecture clarification, clients should retrieve and use the indexed `analytical_architecture` entry.
 
 See `mcp/README.md` for setup and `mcp/security.md` for the security model.
+
+## Scientific-use guardrail
+
+The complete WFF must not be reduced to a simple causal chain.
+
+Use **Causal-Affective Cascade** only for:
+
+`Circumstances → Biological Consequences → Affective Experiences`
+
+Do not append Welfare Metrics and call the complete sequence causal. Welfare Metric construction involves Affective Quantification, epidemiological scaling, Life-Fate Accounting, denominator calculation, and expression within the broader WFF Analytical Architecture.
+
+This guardrail does not make the connector an independent scientific source. Clients must retrieve the relevant Canon files and respect their status markers. If the public mirror has not yet incorporated a reviewed internal change, state that limitation rather than silently treating connector guidance as superseding the Canon.
 
 ## Scope
 
@@ -48,7 +58,7 @@ It should not contain:
 
 - workshop participant instructions;
 - workshop agendas;
-- scientific canon content;
+- scientific Canon content;
 - draft methodology;
 - unpublished WFI material;
 - internal strategy;
@@ -60,7 +70,7 @@ It should not contain:
 
 ## Authentication
 
-The current connector is read-only and uses public files, so no authentication is required.
+The current connectors are read-only and use public files, so no authentication is required.
 
 When configuring the Custom GPT Action, set authentication to `None`.
 
@@ -76,9 +86,9 @@ Do not use these connector files in a public GPT until that URL is available.
 
 Instructions define the GPT’s behavior and task.
 
-The GitHub canon is external source material retrieved through an Action.
+The GitHub Canon is external source material retrieved through an Action or MCP server.
 
-Avoid copying canon definitions into the GPT Instructions field.
+Avoid copying full Canon definitions into the GPT Instructions field. Short orientation safeguards may direct the model to retrieve the relevant architecture and module files, but they do not replace those files.
 
 ## License scope
 
