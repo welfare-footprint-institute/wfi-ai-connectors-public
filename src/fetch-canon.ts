@@ -32,7 +32,18 @@ export async function httpFetchText(
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to fetch ${url}: HTTP ${res.status} ${res.statusText}`);
+      // Surface the upstream's retry window without retrying, changing the
+      // selected source, exposing response bodies, or requiring credentials.
+      let rateLimit = "";
+      const reset = res.headers.get("x-ratelimit-reset");
+      if ((res.status === 403 || res.status === 429) &&
+          res.headers.get("x-ratelimit-remaining") === "0" && reset && /^\d{1,12}$/.test(reset)) {
+        const milliseconds = Number(reset) * 1000;
+        if (milliseconds <= 8640000000000000) {
+          rateLimit = `; upstream rate limit resets at ${new Date(milliseconds).toISOString()}`;
+        }
+      }
+      throw new Error(`Failed to fetch ${url}: HTTP ${res.status} ${res.statusText}${rateLimit}`);
     }
 
     const declared = res.headers.get("content-length");

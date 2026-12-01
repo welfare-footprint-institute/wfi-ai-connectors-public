@@ -8,7 +8,7 @@ The canonical scientific content is not stored here. The connectors retrieve the
 
 The private internal Canon may contain review-tracked changes before they are propagated to the public mirror. This repository cannot retrieve those private branches and must not imply that the public snapshot is necessarily the newest internal scientific state.
 
-This repository only provides connector files, such as OpenAPI schemas for Custom GPT Actions and a local MCP adapter.
+This repository provides connector specifications and read-only adapters, including OpenAPI schemas for Custom GPT Actions and MCP transports.
 
 ## Current connectors
 
@@ -37,6 +37,24 @@ Key properties:
 - Orientation prompts are designed not to hard-code the obsolete four-level causal-chain formulation. Once the public mirror includes the reviewed architecture clarification, clients should retrieve and use the indexed `analytical_architecture` entry.
 
 See `mcp/README.md` for setup and `mcp/security.md` for the security model.
+
+### Experimental assessment-scoped MCP HTTP adapter
+
+The separate assessment adapter selects the latest public Canon revision once at
+the start of an assessment and keeps subsequent reads on that revision. A new
+assessment selects again. It exposes `start_canon_assessment` and
+`read_canon_sections`, with bounded numbered sections, source identities and
+unchanged review labels.
+
+After building, `node dist/assessment-http.js` starts its experimental HTTP
+entry point. See [HTTP setup and limits](mcp/http-pilot.md) and
+[assessment/publication integration notes](mcp/assessment-pilot.md).
+The existing Action and stdio entry points retain their behavior. The HTTP
+adapter serves public references only; it accepts no papers or private Canon.
+Selections are process-local and lost visibly after restart. It is not a
+production availability guarantee or scientific approval. The included
+publication-impact helper is a prototype seam, not an installed Canon
+publication safeguard.
 
 ## Scientific-use guardrail
 
