@@ -1,12 +1,11 @@
 /** Experimental public-reference transport. No paper uploads or private Canon. */
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AssessmentReferenceSessions, registerAssessmentReferenceTools } from "./assessment-mcp.js";
 import { createHttpFetcher, type Fetcher } from "./fetch-canon.js";
-import { WorkflowCatalogue, registerWorkflowTools } from "./workflow-mcp.js";
+import { WorkflowCatalogue, registerWorkflowTools, workflowCatalogueFromEnvironment } from "./workflow-mcp.js";
 
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
@@ -88,13 +87,7 @@ export async function startAssessmentHttp(opts: {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
-  const catalogueData = process.env.WFI_WORKFLOW_CATALOGUE_GZIP_BASE64;
-  let workflows: WorkflowCatalogue | undefined;
-  if (catalogueData) {
-    if (catalogueData.length > 100000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(catalogueData)) throw new Error("Invalid workflow catalogue configuration");
-    workflows = new WorkflowCatalogue(JSON.parse(gunzipSync(Buffer.from(catalogueData, "base64"),
-      { maxOutputLength: 6 * 1024 * 1024 }).toString("utf8")));
-  }
+  const workflows = workflowCatalogueFromEnvironment(process.env);
   const pilot = await startAssessmentHttp({ port: Number(process.env.PORT ?? 8080), host: "0.0.0.0",
     publicOrigin: domain ? `https://${domain}` : undefined, workflows });
   console.log(`WFI experimental public-reference transport ${HTTP_VERSION}`);

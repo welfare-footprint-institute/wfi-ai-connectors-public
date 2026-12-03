@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { WorkflowCatalogue } from "../src/workflow-mcp.js";
+import { WorkflowCatalogue, workflowCatalogueFromEnvironment } from "../src/workflow-mcp.js";
 import { startAssessmentHttp } from "../src/assessment-http.js";
 import { baseIndexObject } from "./fixtures.js";
 
@@ -61,6 +62,32 @@ it("keeps independently selected workflows and their file identities separate", 
   expect(catalogue.read(first.first_read.arguments).text).toBe("Invented first workflow");
   expect(catalogue.read(second.first_read.arguments).text).toBe("Invented second workflow");
   expect(() => catalogue.read({ ...first.first_read.arguments, workflow_id: "second-workflow" })).toThrow("changed");
+});
+
+it("serves exact declared nested knowledge without interpreting paths", () => {
+  const f = fixture("Invented procedure"), nested = "Invented nested knowledge 🌳\r\n";
+  const files = f.workflows[0].files as Record<string, {text: string; bytes: number; sha256: string}>;
+  files["knowledge/step_01.md"] = { text: nested, bytes: Buffer.byteLength(nested), sha256: sha(nested) };
+  const catalogue = new WorkflowCatalogue(f), start = catalogue.start("module-i");
+  expect(catalogue.read({ ...start.first_read.arguments, file: "knowledge/step_01.md" }).text).toBe(nested);
+  for (const name of ["../private.md", "knowledge/../private.md", "/absolute.md", "knowledge//bad.md", "knowledge\\bad.md"]) {
+    const invalid = fixture("Invented text");
+    (invalid.workflows[0].files as typeof files)[name] = files["knowledge/step_01.md"];
+    expect(() => new WorkflowCatalogue(invalid)).toThrow();
+  }
+});
+
+it("loads the original single configuration or bounded contiguous portfolio chunks", () => {
+  const key = "WFI_WORKFLOW_CATALOGUE_GZIP_BASE64";
+  const encoded = gzipSync(JSON.stringify(fixture())).toString("base64");
+  const single = workflowCatalogueFromEnvironment({ [key]: encoded })!;
+  const chunked = workflowCatalogueFromEnvironment({ [key]: encoded.slice(0, 64), [`${key}_2`]: encoded.slice(64) })!;
+  expect(chunked.list()).toEqual(single.list());
+  expect(workflowCatalogueFromEnvironment({})).toBeUndefined();
+  for (const env of [{ [`${key}_2`]: encoded }, { [key]: encoded.slice(0, 64), [`${key}_3`]: encoded.slice(64) },
+    { [key]: "x".repeat(100001) }, { [key]: "invalid_" }]) {
+    expect(() => workflowCatalogueFromEnvironment(env)).toThrow();
+  }
 });
 
 it("offers workflow selection and one coherent reference selection through the same HTTP MCP connection", async () => {

@@ -8,9 +8,14 @@ The host still supplies the model, code execution and file tools.
 
 The operator supplies a deliberately staged catalogue via
 `WFI_WORKFLOW_CATALOGUE_GZIP_BASE64`: gzip-compressed, base64 JSON using
-`wfi.workflow-catalogue/0.1`. It contains declared workflow metadata and flat
-UTF-8 files with byte counts and SHA-256 digests. The configuration is limited
-to 100,000 encoded characters, 6 MiB decompressed JSON, 32 workflows, 32 files
+`wfi.workflow-catalogue/0.1`. It contains declared workflow metadata and
+UTF-8 files with byte counts and SHA-256 digests. Relative keys such as
+`knowledge/step_01.md` preserve package structure; absolute, dotted and empty
+path segments are rejected, and keys never become server filesystem reads.
+For a portfolio, split the encoded value into contiguous environment variables:
+the original name, then `_2` through `_8`. Each is bounded to 100,000 characters
+(staging uses 60,000); this avoids the operating system's single-variable size
+limit. The configuration is limited to 6 MiB decompressed JSON, 32 workflows, 32 files
 per workflow and 4 MiB total text. The server validates content identities at
 startup; it never discovers filesystem paths, follows package links or runs
 these scripts. No configured catalogue means the original reference tools only.
@@ -39,3 +44,10 @@ does not establish that the assistant followed it, retained complete report
 files, generated truthful metadata or reached a valid scientific conclusion.
 Native Free-account tests, save/reopen and independent novice onboarding remain
 separate acceptance evidence. Directory and workspace restrictions still apply.
+
+Run the longer drafting/save/reopen and boundary tests in authorized workspace
+accounts. Keep short personal Free/paid setup checks for actual connection,
+workflow choice, instruction/reference access, file capability and persistence.
+The source is shared, but model/tool availability, policy and quotas differ;
+workspace functionality does not establish personal-plan acceptance. No paid
+upgrade is part of this test strategy.

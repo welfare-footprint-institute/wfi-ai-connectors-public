@@ -2,20 +2,43 @@
  * No paper input/storage, source discovery, installation, or scientific approval.
  */
 import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { AssessmentReferenceSessions } from "./assessment-mcp.js";
 
 const digest = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
+// Manifest keys only: relative package paths, never filesystem access.
+const fileName = z.string().max(250).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)*$/);
 const fileSchema = z.object({ text: z.string().max(500000), bytes: z.number().int().positive().max(500000), sha256: hash }).strict();
 const workflowSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]{0,79}$/),
   name: z.string().min(1).max(150), description: z.string().min(1).max(1000),
   package_id: z.string().min(1).max(150), package_version: z.string().min(1).max(150),
   archive_sha256: hash,
-  files: z.record(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/), fileSchema),
+  files: z.record(fileName, fileSchema),
 }).strict();
+
+/** Bounded chunks avoid the OS per-environment-variable limit for a portfolio. */
+export function workflowCatalogueFromEnvironment(env: Record<string, string | undefined>): WorkflowCatalogue | undefined {
+  const key = "WFI_WORKFLOW_CATALOGUE_GZIP_BASE64";
+  const parts: string[] = [];
+  let gap = false;
+  for (let i = 1; i <= 8; i++) {
+    const part = env[i === 1 ? key : `${key}_${i}`];
+    if (part === undefined) { gap = true; continue; }
+    if (gap || part.length < 1 || part.length > 100000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(part)) {
+      throw new Error("Invalid workflow catalogue configuration");
+    }
+    parts.push(part);
+  }
+  if (!parts.length) return undefined;
+  const data = parts.join("");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("Invalid workflow catalogue configuration");
+  return new WorkflowCatalogue(JSON.parse(gunzipSync(Buffer.from(data, "base64"),
+    { maxOutputLength: 6 * 1024 * 1024 }).toString("utf8")));
+}
 const schema = z.object({ schema_version: z.literal("wfi.workflow-catalogue/0.1"),
   workflows: z.array(workflowSchema).min(1).max(32) }).strict();
 
@@ -50,7 +73,7 @@ export class WorkflowCatalogue {
     const { files, ...metadata } = item;
     return { ...metadata, scientific_approval: false,
       files: Object.fromEntries(Object.entries(files).map(([name, { text, ...identity }]) => [name, identity])),
-      instructions: "This loads a workflow through the WFI connector; it does not install a native skill. Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md and REFERENCE_ACCESS.md in full using read_wfi_workflow_file before proceeding beyond scope. Read EXPORT.md before drafting, then FORMAT.md and the Python helpers when saving. Packaged relative links refer to the named files here; obtain them through this connector instead of asking the user to upload or install anything. If execution is available, assemble required helper files unchanged in one working directory and verify their manifest digests. Retain all section files while drafting. Keep this workflow_digest and the original Canon selection for the assessment. The reference_selection returned by this start call already fulfils REFERENCE_ACCESS.md's instruction to start_canon_assessment once; do not start a second selection. Use its selection_id with read_canon_sections. If reference_selection is null, retain the explicit failure and stop source-grounded work. Missing required references block scientific completion; offer only a clearly incomplete practice draft or neutral outline. Do not send paper data to this service. Do not claim scientific approval, native installation, complete reference access or verified saving from loading instructions alone.",
+      instructions: "This loads the selected workflow through the WFI connector; it does not install a native skill. Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md and REFERENCE_ACCESS.md in full using read_wfi_workflow_file before proceeding beyond scope. Follow the selected package's own stages, contracts and supporting-file links, including knowledge/ paths; do not impose Module I's paper sequence on other tools. Read EXPORT.md before drafting and obtain the exact format, release manifest and Python helpers named there before executing package functions. Packaged relative links refer to the manifest keys here; obtain them through this connector, preserving relative paths in a local working directory instead of asking the user to upload or install anything. A reference to an installed package means this selected package: materialize the required unchanged files and verify their manifest digests before running its helpers. Retain complete stage files while drafting. Keep this workflow_digest and the original Canon selection for the assessment. The reference_selection returned by this start call already fulfils REFERENCE_ACCESS.md's instruction to start_canon_assessment once; do not start a second selection. Use its selection_id with read_canon_sections. If reference_selection is null, retain the explicit failure and stop source-grounded WFF work; the research assistants' declared non-WFF rule may permit ordinary work. Missing required references block scientific completion; offer only a clearly incomplete practice draft or neutral outline. Do not send paper data to this service. Do not claim scientific approval, native installation, complete reference access or verified saving from loading instructions alone.",
       first_read: { tool: "read_wfi_workflow_file", arguments: { workflow_id: id,
         workflow_digest: item.workflow_digest, file: "SKILL.md", first_section: 1 } },
     };
@@ -100,5 +123,5 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
   server.registerTool("read_wfi_workflow_file", { title: "Read WFI workflow instructions or helper",
     description: "Read one bounded section of a selected workflow file. Use the exact workflow_digest, inspect every returned section and follow next_read until null. Files include workflow instructions and export helpers; never send paper text.",
     inputSchema: z.object({ workflow_id: z.string().min(1).max(80), workflow_digest: hash,
-      file: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/), first_section: z.number().int().positive() }).strict(), annotations }, async input => wrap(() => catalogue.read(input)));
+      file: fileName, first_section: z.number().int().positive() }).strict(), annotations }, async input => wrap(() => catalogue.read(input)));
 }
