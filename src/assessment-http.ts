@@ -10,7 +10,7 @@ import { WorkflowCatalogue, registerWorkflowTools, workflowCatalogueFromEnvironm
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.2.0";
+export const HTTP_VERSION = "0.2.1";
 const instructions = "Experimental WFI public-reference pilot, not scientific approval. " +
   "Use start_canon_assessment once at assessment start; retain its selection_id and revision. " +
   "For every reference required by the workflow, read all numbered sections using read_canon_sections, following next_section. " +
@@ -47,7 +47,7 @@ export async function startAssessmentHttp(opts: {
     }
     if (active.size >= 16) { send(429, { error: "reference service busy; no selection changed" }); return; }
     const mcp = new McpServer({ name: opts.workflows ? "WFI workflow pilot" : "WFI public reference pilot", version: HTTP_VERSION }, {
-      instructions: instructions + (opts.workflows ? " For WFI analytical work, use list_wfi_workflows and start_wfi_workflow, then read the selected instructions through read_wfi_workflow_file. No module ZIP or project setup is required. start_wfi_workflow already selects Canon; retain that selection instead of starting another." : "") });
+      instructions: instructions + (opts.workflows ? " When WFI is invoked without a specific workflow, including a bare WFI mention, greeting or request to get started, call list_wfi_workflows FIRST. Show ALL returned workflows immediately as a numbered list with each name and short description, then ask which one the person wants. Never ask them to name a workflow before showing the choices, omit choices, or default to Module I. Wait for their choice before calling start_wfi_workflow or selecting Canon. If they already name a specific workflow, proceed with that choice without requiring the menu. If they explicitly ask to reopen a saved assessment, use its saved identity and provenance instead of starting a new assessment; ask for the file only if it is not attached. For a new chosen workflow, use start_wfi_workflow, then read the selected instructions through read_wfi_workflow_file. No module ZIP or project setup is required. start_wfi_workflow already selects Canon; retain that selection instead of starting another." : "") });
     active.add(mcp);
     registerAssessmentReferenceTools(mcp, sessions);
     if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions);
