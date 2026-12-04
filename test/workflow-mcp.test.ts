@@ -1,0 +1,144 @@
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { WorkflowCatalogue, workflowCatalogueFromEnvironment } from "../src/workflow-mcp.js";
+import { startAssessmentHttp } from "../src/assessment-http.js";
+import { baseIndexObject } from "./fixtures.js";
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+function fixture(text = "Invented workflow 🌳\r\n".repeat(800)) {
+  return { schema_version: "wfi.workflow-catalogue/0.1", workflows: [{
+    id: "module-i", name: "Invented Module I fixture", description: "Synthetic transport test only",
+    package_id: "invented", package_version: "0.1", archive_sha256: "1".repeat(64),
+    files: { "SKILL.md": { text, bytes: Buffer.byteLength(text), sha256: sha(text) } },
+  }] };
+}
+const decode = (r: any) => { if (r.isError) throw new Error(r.content[0].text); return JSON.parse(r.content[0].text); };
+
+it("reconstructs exact workflow bytes and refuses changed workflow identities and unknown files", () => {
+  const f = fixture(), catalogue = new WorkflowCatalogue(f);
+  const start = catalogue.start("module-i");
+  expect(catalogue.list().scientific_approval).toBe(false);
+  expect(JSON.stringify(catalogue.list())).not.toContain(f.workflows[0].files["SKILL.md"].text);
+  let request: any = start.first_read, text = "", sections = 0;
+  while (request) {
+    const r = catalogue.read(request.arguments); sections++;
+    expect(r.section_bytes).toBeLessThanOrEqual(6000);
+    expect(r.text).not.toContain("\ufffd");
+    expect(sha(r.text)).toBe(r.section_sha256);
+    text += r.text; request = r.next_read;
+  }
+  expect(sections).toBeGreaterThan(1); expect(text).toBe(f.workflows[0].files["SKILL.md"].text);
+  expect(sha(text)).toBe(start.files["SKILL.md"].sha256);
+  for (const file of ["../private.txt", "constructor", "absent.py"]) {
+    expect(() => catalogue.read({ ...start.first_read.arguments, file })).toThrow("unavailable");
+  }
+  expect(() => catalogue.read({ ...start.first_read.arguments, first_section: 9999 })).toThrow("unavailable");
+  expect(() => new WorkflowCatalogue(fixture("Changed instructions")).read(start.first_read.arguments)).toThrow("changed");
+  // Caller mutation cannot rewrite the already loaded catalogue.
+  f.workflows[0].files["SKILL.md"].text = "Tampered";
+  expect(catalogue.read(start.first_read.arguments).text).not.toBe("Tampered");
+});
+
+it("rejects malformed, oversized, duplicate and mismatched catalogues", () => {
+  const badHash = fixture(); badHash.workflows[0].files["SKILL.md"].sha256 = "2".repeat(64);
+  expect(() => new WorkflowCatalogue(badHash)).toThrow("identity");
+  const badSize = fixture(); badSize.workflows[0].files["SKILL.md"].bytes++;
+  expect(() => new WorkflowCatalogue(badSize)).toThrow("identity");
+  const duplicate = fixture(); duplicate.workflows.push(duplicate.workflows[0]);
+  expect(() => new WorkflowCatalogue(duplicate)).toThrow("membership");
+  expect(() => new WorkflowCatalogue(fixture("x".repeat(500001)))).toThrow();
+  expect(() => new WorkflowCatalogue({ ...fixture(), private_path: "/secret" })).toThrow();
+});
+
+it("keeps independently selected workflows and their file identities separate", () => {
+  const a = fixture("Invented first workflow"), b = fixture("Invented second workflow");
+  b.workflows[0].id = "second-workflow";
+  const catalogue = new WorkflowCatalogue({ ...a, workflows: [...a.workflows, ...b.workflows] });
+  expect(catalogue.list().workflows.map(x => x.id)).toEqual(["module-i", "second-workflow"]);
+  const first = catalogue.start("module-i"), second = catalogue.start("second-workflow");
+  expect(catalogue.read(first.first_read.arguments).text).toBe("Invented first workflow");
+  expect(catalogue.read(second.first_read.arguments).text).toBe("Invented second workflow");
+  expect(() => catalogue.read({ ...first.first_read.arguments, workflow_id: "second-workflow" })).toThrow("changed");
+});
+
+it("serves exact declared nested knowledge without interpreting paths", () => {
+  const f = fixture("Invented procedure"), nested = "Invented nested knowledge 🌳\r\n";
+  const files = f.workflows[0].files as Record<string, {text: string; bytes: number; sha256: string}>;
+  files["knowledge/step_01.md"] = { text: nested, bytes: Buffer.byteLength(nested), sha256: sha(nested) };
+  const catalogue = new WorkflowCatalogue(f), start = catalogue.start("module-i");
+  expect(catalogue.read({ ...start.first_read.arguments, file: "knowledge/step_01.md" }).text).toBe(nested);
+  for (const name of ["../private.md", "knowledge/../private.md", "/absolute.md", "knowledge//bad.md", "knowledge\\bad.md"]) {
+    const invalid = fixture("Invented text");
+    (invalid.workflows[0].files as typeof files)[name] = files["knowledge/step_01.md"];
+    expect(() => new WorkflowCatalogue(invalid)).toThrow();
+  }
+});
+
+it("loads the original single configuration or bounded contiguous portfolio chunks", () => {
+  const key = "WFI_WORKFLOW_CATALOGUE_GZIP_BASE64";
+  const encoded = gzipSync(JSON.stringify(fixture())).toString("base64");
+  const single = workflowCatalogueFromEnvironment({ [key]: encoded })!;
+  const chunked = workflowCatalogueFromEnvironment({ [key]: encoded.slice(0, 64), [`${key}_2`]: encoded.slice(64) })!;
+  expect(chunked.list()).toEqual(single.list());
+  expect(workflowCatalogueFromEnvironment({})).toBeUndefined();
+  for (const env of [{ [`${key}_2`]: encoded }, { [key]: encoded.slice(0, 64), [`${key}_3`]: encoded.slice(64) },
+    { [key]: "x".repeat(100001) }, { [key]: "invalid_" }]) {
+    expect(() => workflowCatalogueFromEnvironment(env)).toThrow();
+  }
+});
+
+it("offers workflow selection and one coherent reference selection through the same HTTP MCP connection", async () => {
+  let current = "1".repeat(40), resolutions = 0;
+  const server = await startAssessmentHttp({ workflows: new WorkflowCatalogue(fixture()), fetcher: async url => {
+    if (url.startsWith("https://api.github.com/")) { resolutions++; return JSON.stringify({ sha: current }); }
+    if (url.endsWith("/canon_index.yaml")) return JSON.stringify(baseIndexObject());
+    return "Invented source from the requested revision";
+  } });
+  const client = new Client({ name: "single-connection-check", version: "0.1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(server.origin + "/mcp")));
+  try {
+    const names = (await client.listTools()).tools.map(t => t.name);
+    expect(names).toEqual(expect.arrayContaining(["list_wfi_workflows", "start_wfi_workflow", "read_wfi_workflow_file", "read_canon_sections"]));
+    const call = async (name: string, args = {}) => decode(await client.callTool({ name, arguments: args }));
+    expect((await call("list_wfi_workflows")).workflows).toHaveLength(1);
+    const a = await call("start_wfi_workflow", { workflow_id: "module-i" });
+    expect(a.reference_selection.revision).toBe(current); expect(resolutions).toBe(1);
+    current = "2".repeat(40);
+    const r = await call("read_canon_sections", { selection_id: a.reference_selection.selection_id, entry_id: "terminology", first_section: 1 });
+    expect(r.revision).toBe("1".repeat(40)); expect(resolutions).toBe(1);
+    expect((await call("read_wfi_workflow_file", a.first_read.arguments)).workflow_digest).toBe(a.workflow_digest);
+    const b = await call("start_wfi_workflow", { workflow_id: "module-i" });
+    expect(b.reference_selection.revision).toBe(current); expect(resolutions).toBe(2);
+    for (const [name, args] of [["list_wfi_workflows", { paper: "private paper" }],
+      ["start_wfi_workflow", { workflow_id: "module-i", paper: "private paper" }],
+      ["read_wfi_workflow_file", { ...a.first_read.arguments, paper: "private paper" }]]) {
+      const bad = await client.callTool({ name: name as string, arguments: args as any });
+      expect(bad.isError).toBe(true);
+    }
+    await expect(call("start_wfi_workflow", { workflow_id: "not-installed" })).rejects.toThrow("unavailable");
+    expect(resolutions).toBe(2);
+  } finally { await client.close(); await server.close(); }
+});
+
+it("exposes reference failure without inventing a revision or hiding the workflow", async () => {
+  const server = await startAssessmentHttp({ workflows: new WorkflowCatalogue(fixture()), fetcher: async () => { throw new Error("Synthetic unavailable"); } });
+  const client = new Client({ name: "failure-check", version: "0.1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(server.origin + "/mcp")));
+  try {
+    const r = decode(await client.callTool({ name: "start_wfi_workflow", arguments: { workflow_id: "module-i" } }));
+    expect(r.reference_selection).toBeNull(); expect(r.reference_error).toContain("Synthetic unavailable");
+    expect(r.scientific_approval).toBe(false); expect(r.first_read.arguments.file).toBe("SKILL.md");
+  } finally { await client.close(); await server.close(); }
+});
+
+it("keeps workflow tools disabled when no catalogue was explicitly configured", async () => {
+  const server = await startAssessmentHttp();
+  const client = new Client({ name: "disabled-check", version: "0.1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(server.origin + "/mcp")));
+  try {
+    expect((await client.listTools()).tools.map(t => t.name)).not.toContain("start_wfi_workflow");
+  } finally { await client.close(); await server.close(); }
+});

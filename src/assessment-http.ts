@@ -5,11 +5,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AssessmentReferenceSessions, registerAssessmentReferenceTools } from "./assessment-mcp.js";
 import { createHttpFetcher, type Fetcher } from "./fetch-canon.js";
+import { WorkflowCatalogue, registerWorkflowTools, workflowCatalogueFromEnvironment } from "./workflow-mcp.js";
 
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.1.0";
+export const HTTP_VERSION = "0.2.0";
 const instructions = "Experimental WFI public-reference pilot, not scientific approval. " +
   "Use start_canon_assessment once at assessment start; retain its selection_id and revision. " +
   "For every reference required by the workflow, read all numbered sections using read_canon_sections, following next_section. " +
@@ -19,7 +20,7 @@ const instructions = "Experimental WFI public-reference pilot, not scientific ap
   "Selections last only for this server process. If lost, report failure rather than silently starting with newer references.";
 
 export async function startAssessmentHttp(opts: {
-  port?: number; host?: string; publicOrigin?: string; fetcher?: Fetcher;
+  port?: number; host?: string; publicOrigin?: string; fetcher?: Fetcher; workflows?: WorkflowCatalogue;
 } = {}) {
   let origin: string;
   const active = new Set<McpServer>();
@@ -45,9 +46,11 @@ export async function startAssessmentHttp(opts: {
       send(req.url === "/mcp" ? 405 : 404, { error: "not found or unsupported method" }); return;
     }
     if (active.size >= 16) { send(429, { error: "reference service busy; no selection changed" }); return; }
-    const mcp = new McpServer({ name: "WFI public reference pilot", version: HTTP_VERSION }, { instructions });
+    const mcp = new McpServer({ name: opts.workflows ? "WFI workflow pilot" : "WFI public reference pilot", version: HTTP_VERSION }, {
+      instructions: instructions + (opts.workflows ? " For WFI analytical work, use list_wfi_workflows and start_wfi_workflow, then read the selected instructions through read_wfi_workflow_file. No module ZIP or project setup is required. start_wfi_workflow already selects Canon; retain that selection instead of starting another." : "") });
     active.add(mcp);
     registerAssessmentReferenceTools(mcp, sessions);
+    if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { active.delete(mcp); void mcp.close(); });
     try {
@@ -84,8 +87,9 @@ export async function startAssessmentHttp(opts: {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  const workflows = workflowCatalogueFromEnvironment(process.env);
   const pilot = await startAssessmentHttp({ port: Number(process.env.PORT ?? 8080), host: "0.0.0.0",
-    publicOrigin: domain ? `https://${domain}` : undefined });
+    publicOrigin: domain ? `https://${domain}` : undefined, workflows });
   console.log(`WFI experimental public-reference transport ${HTTP_VERSION}`);
   process.on("SIGTERM", async () => { await pilot.close(); process.exit(0); });
 }
