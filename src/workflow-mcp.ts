@@ -63,7 +63,10 @@ export class WorkflowCatalogue {
     }
   }
   list() {
-    return { workflows: [...this.items.values()].map(({ files, ...item }) => item),
+    const workflows = [...this.items.values()].map(({ files, ...item }) => item);
+    return { workflows,
+      menu: workflows.map((item, index) => `${index + 1}. ${item.name} — ${item.description}`).join("\n"),
+      next_step: "Show the entire numbered menu with names and descriptions now, then ask which tool the person wants. They may reply with its number or name. Do not start a workflow or select Canon until they choose. Do not replace the menu with a question asking them to name a workflow.",
       status: "experimental_invited_testing", scientific_approval: false,
       installation: "One WFI connection. Choose a workflow for each new assessment; no module ZIP or saved project instructions required for this route." };
   }
@@ -109,7 +112,7 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
   server.registerTool("list_wfi_workflows", { title: "Choose a WFI workflow",
-    description: "List workflows available through this single WFI connection. Ask the person which workflow they want for this assessment. No module installation or paper upload.",
+    description: "Use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow or explicitly ask to reopen a saved assessment. No module installation or paper upload.",
     inputSchema: z.object({}).strict(), annotations }, async () => wrap(() => catalogue.list()));
   server.registerTool("start_wfi_workflow", { title: "Start a WFI workflow",
     description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. Then read required workflow files and Canon sections. No paper input or scientific approval.",

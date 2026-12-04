@@ -123,6 +123,36 @@ it("offers workflow selection and one coherent reference selection through the s
   } finally { await client.close(); await server.close(); }
 });
 
+it("advertises a complete startup menu without selecting references or a workflow", async () => {
+  const first = fixture("Invented procedure"), second = fixture("Different invented procedure");
+  second.workflows[0] = { ...second.workflows[0], id: "second-workflow", name: "Invented second tool", description: "Different synthetic purpose" };
+  let fetches = 0;
+  const server = await startAssessmentHttp({ workflows: new WorkflowCatalogue({ ...first,
+    workflows: [...first.workflows, ...second.workflows] }), fetcher: async () => { fetches++; throw new Error("No retrieval during discovery"); } });
+  const client = new Client({ name: "startup-menu-check", version: "0.1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(server.origin + "/mcp")));
+  try {
+    const instructions = client.getInstructions()!;
+    expect(instructions).toContain("bare WFI mention");
+    expect(instructions).toContain("Show ALL returned workflows");
+    expect(instructions).toContain("Wait for their choice");
+    expect(instructions).toContain("already name a specific workflow");
+    expect(instructions).toContain("reopen a saved assessment");
+    const tools = await client.listTools();
+    expect(tools.tools.find(t => t.name === "list_wfi_workflows")?.description).toContain("Use FIRST");
+    const result = decode(await client.callTool({ name: "list_wfi_workflows", arguments: {} }));
+    expect(result.menu.split("\n")).toEqual([
+      "1. Invented Module I fixture — Synthetic transport test only",
+      "2. Invented second tool — Different synthetic purpose",
+    ]);
+    expect(result.workflows.map((item: any) => item.id)).toEqual(["module-i", "second-workflow"]);
+    expect(result.next_step).toContain("number or name");
+    expect(result.reference_selection).toBeUndefined();
+    expect(result.files).toBeUndefined();
+    expect(fetches).toBe(0);
+  } finally { await client.close(); await server.close(); }
+});
+
 it("exposes reference failure without inventing a revision or hiding the workflow", async () => {
   const server = await startAssessmentHttp({ workflows: new WorkflowCatalogue(fixture()), fetcher: async () => { throw new Error("Synthetic unavailable"); } });
   const client = new Client({ name: "failure-check", version: "0.1" });

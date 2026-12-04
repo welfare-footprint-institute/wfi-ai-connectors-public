@@ -6,6 +6,18 @@ chooses the workflow for this assessment. The client reads its instructions
 through the same connection; no separately installed module skill is implied.
 The host still supplies the model, code execution and file tools.
 
+On a bare WFI invocation or a general request to get started, the client must
+call `list_wfi_workflows` first and show every returned tool as a numbered menu
+with names and descriptions, then ask the person to choose by number or name.
+The menu is generated from the configured catalogue, not a separately maintained
+list. Listing performs no Canon retrieval and starts no workflow. A specific
+workflow request can proceed directly; reopening a saved assessment retains its
+saved identity and provenance. Initialization instructions, discovery metadata
+and the listing response carry this guidance. Actual model compliance still
+needs native testing. After deploying metadata changes, refresh the existing
+ChatGPT connection and start a fresh chat; cached descriptors can retain the old
+guidance. See [OpenAI's connection testing guide](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata).
+
 The operator supplies a deliberately staged catalogue via
 `WFI_WORKFLOW_CATALOGUE_GZIP_BASE64`: gzip-compressed, base64 JSON using
 `wfi.workflow-catalogue/0.1`. It contains declared workflow metadata and
