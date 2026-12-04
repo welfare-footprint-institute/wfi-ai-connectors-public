@@ -4,13 +4,14 @@ This server is designed to be safe by construction. It is a thin, read-only
 adapter over the public WFI Scientific Canon.
 
 This document describes the existing stdio entry point. The separate
-[experimental HTTP adapter](http-pilot.md) also resolves the configured public
-repository's commit through the public GitHub API, then reads the index and
-indexed files at that immutable revision. Its request inputs cannot choose a
-repository or URL. It has additional request/selection limits and no
-authentication; only public references belong there. Selection handles are not
-credentials, and restarts lose them visibly. See the linked HTTP documentation
-for that adapter's limits; it does not change the stdio caching behavior below.
+[HTTP pilot](http-pilot.md) also resolves the configured public repository's
+commit through the public GitHub API, then reads the index and indexed files at
+that immutable revision. Its request inputs cannot choose a repository or URL.
+It serves public material without sign-in (an optional token can restrict it),
+serves only workflow files that match reviewed release pins, and logs only the
+time and tool name; see [pilot operations](pilot-operations.md). Selection
+handles are not credentials, and restarts lose them visibly. The HTTP pilot does
+not change the stdio behavior below.
 
 ## Read-only design
 

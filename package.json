@@ -13,7 +13,8 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pins": "tsx scripts/workflow-pins.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

@@ -31,39 +31,56 @@ type CachedSource = { metadata: Omit<Source, "content">; parts: string[] };
 export class AssessmentReferenceSessions {
   private readonly selected = new Map<string, {
     references: AssessmentReferences; allowedIds: Set<string>; sources: Map<string, Promise<CachedSource>>;
-    preparedSourceSections: Map<string, number>;
+    preparedSourceSections: Map<string, number>; lastUsed: number; bytes: number;
   }>();
   private cachedBytes = 0;
   private readonly sectionBytes: number;
   private readonly maxSelections: number;
+  private readonly idleMs: number;
+  private readonly now: () => number;
 
   constructor(private readonly opts: {
     repository: PublicationRepository; fetcher: Fetcher;
     sectionBytes?: number; maxSelections?: number;
+    /** A selection unused for this long is released when capacity is needed (default 8 hours). */
+    idleMs?: number; clock?: () => number;
   }) {
     this.sectionBytes = opts.sectionBytes ?? 8000;
     this.maxSelections = opts.maxSelections ?? 32;
+    this.idleMs = opts.idleMs ?? 8 * 60 * 60 * 1000;
+    this.now = opts.clock ?? Date.now;
     if (!Number.isInteger(this.sectionBytes) || this.sectionBytes < 128 || this.sectionBytes > 32768 ||
-        !Number.isInteger(this.maxSelections) || this.maxSelections < 1 || this.maxSelections > 256) {
+        !Number.isInteger(this.maxSelections) || this.maxSelections < 1 || this.maxSelections > 256 ||
+        !Number.isInteger(this.idleMs) || this.idleMs < 60 * 1000 || this.idleMs > 7 * 24 * 60 * 60 * 1000) {
       throw new Error("Invalid assessment service bounds");
     }
   }
 
+  /** Releases selections nobody has used for idleMs. Active selections are never replaced. */
+  private releaseIdle() {
+    const cutoff = this.now() - this.idleMs;
+    for (const [id, state] of this.selected) {
+      if (state.lastUsed <= cutoff) { this.selected.delete(id); this.cachedBytes -= state.bytes; }
+    }
+  }
+
   async start() {
+    this.releaseIdle();
     if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
     const references = await startCanonAssessment(this.opts);
     const id = randomUUID();
     const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
     // Check after the final await so concurrent starts cannot pass admission
     // together. No asynchronous work may separate this check and insertion.
+    this.releaseIdle();
     if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
     this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
-      preparedSourceSections: new Map() });
+      preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0 });
     return {
       selection_id: id, ...references.selection(), entries,
       catalogue: { schema_version, index_id, title, description, access_policy, bundles },
       catalogue_note: "Validated AI-accessible index view; hidden entries are filtered from bundles. The index digest identifies the original received index text, not this JSON view. Indexed grouping is not proof of complete scientific dependencies.",
-      selection_lifetime: "this server process; no silent recovery or reference reselection",
+      selection_lifetime: `this server process, released after ${Math.round(this.idleMs / 3600000 * 10) / 10} hours without use; no silent recovery or reference reselection`,
       scientific_approval: "not_established",
     };
   }
@@ -71,6 +88,7 @@ export class AssessmentReferenceSessions {
   async read(input: { selection_id: string; entry_id: string; first_section: number; section_count: number }) {
     const state = this.selected.get(input.selection_id);
     if (!state) throw new Error("Unknown or lost selection; no content substituted");
+    state.lastUsed = this.now();
     if (!Number.isInteger(input.first_section) || input.first_section < 1 ||
         !Number.isInteger(input.section_count) || input.section_count < 1 || input.section_count > 3) {
       throw new Error("Invalid section range; at most three sections per call");
@@ -84,7 +102,7 @@ export class AssessmentReferenceSessions {
         if (size > 500000 || this.cachedBytes + size > 16 * 1024 * 1024) {
           throw new Error("Reference content capacity exceeded; no content substituted");
         }
-        this.cachedBytes += size;
+        if (this.selected.get(input.selection_id) === state) { this.cachedBytes += size; state.bytes += size; }
         const parts = sections(content, this.sectionBytes);
         state.preparedSourceSections.set(input.entry_id, parts.length);
         return { metadata, parts };

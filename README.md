@@ -38,7 +38,7 @@ Key properties:
 
 See `mcp/README.md` for setup and `mcp/security.md` for the security model.
 
-### Experimental assessment-scoped MCP HTTP adapter
+### WFI workflows connector (HTTP pilot)
 
 The separate assessment adapter selects the latest public Canon revision once at
 the start of an assessment and keeps subsequent reads on that revision. A new
@@ -46,8 +46,12 @@ assessment selects again. It exposes `start_canon_assessment` and
 `read_canon_sections`, with bounded numbered sections, source identities and
 unchanged review labels.
 
-After building, `node dist/assessment-http.js` starts its experimental HTTP
-entry point. See [HTTP setup and limits](mcp/http-pilot.md) and
+After building, `node dist/assessment-http.js` starts the HTTP entry point. It is
+a **pilot for use with fictional data only**. It needs no sign-in, because what it
+serves is public; an optional rotatable token can restrict it. It serves only
+workflow files that match reviewed release pins and logs only the time and tool
+name. See [HTTP setup and limits](mcp/http-pilot.md), [pilot operations](mcp/pilot-operations.md)
+(domain, deploys, pins, token, logging) and
 [assessment/publication integration notes](mcp/assessment-pilot.md).
 The existing Action and stdio entry points retain their behavior. The HTTP
 adapter serves public references only; it accepts no papers or private Canon.
@@ -88,7 +92,7 @@ It should not contain:
 
 ## Authentication
 
-The current connectors are read-only and use public files, so no authentication is required.
+The current connectors are read-only and use public files, so no authentication is required. The HTTP pilot can optionally require a rotatable token; see [pilot operations](mcp/pilot-operations.md#5-optional-access-token).
 
 When configuring the Custom GPT Action, set authentication to `None`.
 

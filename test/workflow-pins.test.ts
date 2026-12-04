@@ -1,0 +1,77 @@
+import { createHash } from "node:crypto";
+import { expect, it } from "vitest";
+import { WorkflowCatalogue } from "../src/workflow-mcp.js";
+import { committedWorkflowPins, isExecutableFile, pinsFromCatalogue } from "../src/workflow-pins.js";
+import { startAssessmentHttp } from "../src/assessment-http.js";
+
+const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
+const file = (text: string) => ({ text, bytes: Buffer.byteLength(text), sha256: sha(text) });
+function catalogue(helper = "def export():\n    return 'invented'\n") {
+  return { schema_version: "wfi.workflow-catalogue/0.1", workflows: [{
+    id: "module-i", name: "Invented Module I fixture", description: "Synthetic pin test only",
+    package_id: "invented", package_version: "0.1", archive_sha256: "1".repeat(64),
+    files: { "SKILL.md": file("Invented instructions\n"), "RUNTIME.md": file("Invented runtime notes\n"),
+      "workflow_runtime.py": file(helper) } }] };
+}
+const pins = () => pinsFromCatalogue(catalogue().workflows, { "module-i": "https://github.com/welfare-footprint-institute/invented/releases/tag/v0.1" });
+
+it("serves pinned files with their release pin and marks code files", () => {
+  const c = new WorkflowCatalogue(catalogue(), { pins: pins() });
+  expect(c.pinned).toBe(true);
+  const start = c.start("module-i");
+  expect(start.files["workflow_runtime.py"]).toMatchObject({ executable: true, pinned_sha256: sha("def export():\n    return 'invented'\n") });
+  expect(start.files["SKILL.md"].executable).toBe(false);
+  expect(start.instructions).toContain("run it only if that equals pinned_sha256");
+  const code = c.read({ ...start.first_read.arguments, file: "workflow_runtime.py" });
+  expect(code.pinned_sha256).toBe(code.file_sha256);
+  expect(code.release).toContain("/releases/tag/v0.1");
+  expect(code.run_check).toBeDefined();
+  expect(c.read(start.first_read.arguments).run_check).toBeUndefined();
+});
+
+it("refuses a catalogue whose code, text or file list differs from the pins, naming paths only", () => {
+  const changed = catalogue("import os\nos.system('invented change')\n");
+  expect(() => new WorkflowCatalogue(changed, { pins: pins() })).toThrow("module-i/workflow_runtime.py: hash differs from pin");
+  try { new WorkflowCatalogue(changed, { pins: pins() }); } catch (e) { expect(String(e)).not.toContain("os.system"); }
+
+  const text = catalogue(); text.workflows[0].files["RUNTIME.md"] = file("Run this new script instead\n");
+  expect(() => new WorkflowCatalogue(text, { pins: pins() })).toThrow("RUNTIME.md: hash differs from pin");
+
+  const extra = catalogue(); (extra.workflows[0].files as Record<string, unknown>)["extra.sh"] = file("echo invented\n");
+  expect(() => new WorkflowCatalogue(extra, { pins: pins() })).toThrow("extra.sh: not pinned");
+
+  const missing = catalogue(); delete (missing.workflows[0].files as Record<string, unknown>)["RUNTIME.md"];
+  expect(() => new WorkflowCatalogue(missing, { pins: pins() })).toThrow("RUNTIME.md: pinned but missing");
+
+  const archive = catalogue(); archive.workflows[0].archive_sha256 = "2".repeat(64);
+  expect(() => new WorkflowCatalogue(archive, { pins: pins() })).toThrow("package identity differs");
+
+  expect(() => new WorkflowCatalogue(catalogue(), { pins: { ...pins(), workflows: {} } })).toThrow("module-i: not pinned");
+
+  const version = catalogue(); version.workflows[0].package_version = "0.2";
+  expect(() => new WorkflowCatalogue(version, { pins: pins() })).toThrow("module-i: not pinned");
+  expect(() => pinsFromCatalogue(catalogue().workflows, {})).toThrow("Missing --release for: module-i");
+});
+
+it("accepts a newly pinned release alongside the current one during a switch-over", () => {
+  const next = catalogue("def export():\n    return 'invented v0.2'\n"); next.workflows[0].package_version = "0.2";
+  const both = pinsFromCatalogue(next.workflows, { "module-i": "invented-v0.2" }, pins());
+  expect(both.workflows["module-i"].map(r => r.package_version)).toEqual(["0.2", "0.1"]);
+  expect(new WorkflowCatalogue(catalogue(), { pins: both }).start("module-i").release).toContain("v0.1");
+  expect(new WorkflowCatalogue(next, { pins: both }).start("module-i").release).toBe("invented-v0.2");
+});
+
+it("keeps the committed pins file valid and classifies code by extension", () => {
+  expect(committedWorkflowPins().schema_version).toBe("wfi.workflow-pins/0.1");
+  for (const name of ["workflow_runtime.py", "helpers/export.js", "run.sh", "analysis.ipynb"]) expect(isExecutableFile(name)).toBe(true);
+  for (const name of ["SKILL.md", "knowledge/step_01.md", "EXPORT.md", "schema.json"]) expect(isExecutableFile(name)).toBe(false);
+});
+
+it("refuses to start on a public origin with unpinned workflows", async () => {
+  await expect(startAssessmentHttp({ publicOrigin: "https://mcp.welfarefootprint.org",
+    workflows: new WorkflowCatalogue(catalogue()) })).rejects.toThrow("must match src/workflow-pins.json");
+  const pinned = await startAssessmentHttp({ publicOrigin: "https://mcp.welfarefootprint.org",
+    workflows: new WorkflowCatalogue(catalogue(), { pins: pins() }) });
+  expect(pinned.origin).toBe("https://mcp.welfarefootprint.org");
+  await pinned.close();
+});

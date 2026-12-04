@@ -6,11 +6,12 @@ import { gunzipSync } from "node:zlib";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { AssessmentReferenceSessions } from "./assessment-mcp.js";
+import { assertCatalogueMatchesPins, isExecutableFile, workflowFileName, type WorkflowPins } from "./workflow-pins.js";
 
 const digest = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 // Manifest keys only: relative package paths, never filesystem access.
-const fileName = z.string().max(250).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.-]*)*$/);
+const fileName = workflowFileName;
 const fileSchema = z.object({ text: z.string().max(500000), bytes: z.number().int().positive().max(500000), sha256: hash }).strict();
 const workflowSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]{0,79}$/),
@@ -21,7 +22,14 @@ const workflowSchema = z.object({
 }).strict();
 
 /** Bounded chunks avoid the OS per-environment-variable limit for a portfolio. */
-export function workflowCatalogueFromEnvironment(env: Record<string, string | undefined>): WorkflowCatalogue | undefined {
+export function workflowCatalogueFromEnvironment(env: Record<string, string | undefined>,
+  opts: { pins?: WorkflowPins } = {}): WorkflowCatalogue | undefined {
+  const input = workflowCatalogueInputFromEnvironment(env);
+  return input === undefined ? undefined : new WorkflowCatalogue(input, opts);
+}
+
+/** Decodes the staged catalogue JSON without validating it (validation happens in WorkflowCatalogue). */
+export function workflowCatalogueInputFromEnvironment(env: Record<string, string | undefined>): unknown {
   const key = "WFI_WORKFLOW_CATALOGUE_GZIP_BASE64";
   const parts: string[] = [];
   let gap = false;
@@ -36,16 +44,20 @@ export function workflowCatalogueFromEnvironment(env: Record<string, string | un
   if (!parts.length) return undefined;
   const data = parts.join("");
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("Invalid workflow catalogue configuration");
-  return new WorkflowCatalogue(JSON.parse(gunzipSync(Buffer.from(data, "base64"),
-    { maxOutputLength: 6 * 1024 * 1024 }).toString("utf8")));
+  return JSON.parse(gunzipSync(Buffer.from(data, "base64"), { maxOutputLength: 6 * 1024 * 1024 }).toString("utf8"));
 }
 const schema = z.object({ schema_version: z.literal("wfi.workflow-catalogue/0.1"),
   workflows: z.array(workflowSchema).min(1).max(32) }).strict();
 
 export class WorkflowCatalogue {
   private readonly items = new Map<string, z.infer<typeof workflowSchema> & { workflow_digest: string }>();
-  constructor(input: unknown) {
+  private readonly releases = new Map<string, string>();
+  /** With pins (required in production), every file must match a reviewed release pin. */
+  constructor(input: unknown, opts: { pins?: WorkflowPins } = {}) {
     const catalogue = schema.parse(input);
+    if (opts.pins) {
+      for (const [id, pin] of assertCatalogueMatchesPins(catalogue.workflows, opts.pins)) this.releases.set(id, pin.release);
+    }
     let total = 0;
     for (const original of catalogue.workflows) {
       if (this.items.has(original.id) || Object.keys(original.files).length < 1 || Object.keys(original.files).length > 32) {
@@ -62,21 +74,41 @@ export class WorkflowCatalogue {
       this.items.set(item.id, { ...item, workflow_digest: digest(JSON.stringify(item)) });
     }
   }
+  /** Whether each file was checked against a committed release pin. */
+  get pinned() { return this.releases.size === this.items.size; }
+
+  private fileIdentity(id: string, name: string, file: { bytes: number; sha256: string }) {
+    const release = this.releases.get(id);
+    return { bytes: file.bytes, sha256: file.sha256, executable: isExecutableFile(name),
+      pinned_sha256: release ? file.sha256 : null, release: release ?? null };
+  }
+
   list() {
-    const workflows = [...this.items.values()].map(({ files, ...item }) => item);
+    const workflows = [...this.items.values()].map(({ files, ...item }) => ({ ...item, release: this.releases.get(item.id) ?? null }));
     return { workflows,
       menu: workflows.map((item, index) => `${index + 1}. ${item.name} — ${item.description}`).join("\n"),
-      next_step: "Show the entire numbered menu with names and descriptions now, then ask which tool the person wants. They may reply with its number or name. Do not start a workflow or select Canon until they choose. Do not replace the menu with a question asking them to name a workflow.",
-      status: "experimental_invited_testing", scientific_approval: false,
+      next_step: "Show this numbered list so the person can choose a workflow by number or name.",
+      status: "pilot", audience: "Pilot; fictional data only", scientific_approval: false,
       installation: "One WFI connection. Choose a workflow for each new assessment; no module ZIP or saved project instructions required for this route." };
   }
   start(id: string) {
     const item = this.items.get(id);
     if (!item) throw new Error("Workflow unavailable; no substitute selected");
     const { files, ...metadata } = item;
-    return { ...metadata, scientific_approval: false,
-      files: Object.fromEntries(Object.entries(files).map(([name, { text, ...identity }]) => [name, identity])),
-      instructions: "This loads the selected workflow through the WFI connector; it does not install a native skill. Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md and REFERENCE_ACCESS.md in full using read_wfi_workflow_file before proceeding beyond scope. Follow the selected package's own stages, contracts and supporting-file links, including knowledge/ paths; do not impose Module I's paper sequence on other tools. Read EXPORT.md before drafting and obtain the exact format, release manifest and Python helpers named there before executing package functions. Packaged relative links refer to the manifest keys here; obtain them through this connector, preserving relative paths in a local working directory instead of asking the user to upload or install anything. A reference to an installed package means this selected package: materialize the required unchanged files and verify their manifest digests before running its helpers. Retain complete stage files while drafting. Keep this workflow_digest and the original Canon selection for the assessment. The reference_selection returned by this start call already fulfils REFERENCE_ACCESS.md's instruction to start_canon_assessment once; do not start a second selection. Use its selection_id with read_canon_sections. If reference_selection is null, retain the explicit failure and stop source-grounded WFF work; the research assistants' declared non-WFF rule may permit ordinary work. Missing required references block scientific completion; offer only a clearly incomplete practice draft or neutral outline. Do not send paper data to this service. Do not claim scientific approval, native installation, complete reference access or verified saving from loading instructions alone.",
+    return { ...metadata, scientific_approval: false, release: this.releases.get(id) ?? null,
+      files: Object.fromEntries(Object.entries(files).map(([name, file]) => [name, this.fileIdentity(id, name, file)])),
+      instructions: "This loads the selected workflow through the WFI connector; it is not a natively installed skill. " +
+        "Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md and REFERENCE_ACCESS.md with read_wfi_workflow_file before going beyond scope, " +
+        "and follow the selected package's own stages, contracts and supporting-file links (including knowledge/ paths) rather than Module I's paper sequence. " +
+        "Read EXPORT.md before drafting. Packaged relative links refer to the manifest keys here; fetch them through this connector and keep their relative paths in a local working directory, so the person doesn't need to upload or install anything. " +
+        "Files marked executable are code, and every file is pinned to a reviewed release (pinned_sha256 and release). " +
+        "Before running a code file, rebuild it from all its sections, compute its SHA-256 and run it only if that equals pinned_sha256; if it differs or pinned_sha256 is null, don't run it and tell the person. " +
+        "Keep complete stage files while drafting, and keep this workflow_digest and the Canon selection for the assessment. " +
+        "The reference_selection returned here already covers REFERENCE_ACCESS.md's single start_canon_assessment, so use its selection_id with read_canon_sections rather than starting another. " +
+        "If reference_selection is null, report that references are unavailable and don't present source-grounded WFF work as complete; the workflow's own non-WFF rule says what ordinary help is still possible. " +
+        "Missing required references block scientific completion; at most offer a clearly incomplete practice draft or neutral outline. " +
+        "This pilot uses fictional data only: don't send paper text or personal data to this service. " +
+        "Loading instructions alone doesn't establish scientific approval, native installation, complete reference access or verified saving.",
       first_read: { tool: "read_wfi_workflow_file", arguments: { workflow_id: id,
         workflow_digest: item.workflow_digest, file: "SKILL.md", first_section: 1 } },
     };
@@ -95,12 +127,17 @@ export class WorkflowCatalogue {
     if (part) parts.push(part);
     if (!Number.isInteger(input.first_section) || input.first_section < 1 || input.first_section > parts.length) throw new Error("Workflow section unavailable");
     const text = parts[input.first_section - 1];
+    const identity = this.fileIdentity(input.workflow_id, input.file, file);
     return { workflow_id: input.workflow_id, workflow_digest: item.workflow_digest, file: input.file,
-      file_sha256: file.sha256, file_bytes: file.bytes, section: input.first_section, total_sections: parts.length,
+      file_sha256: file.sha256, file_bytes: file.bytes, executable: identity.executable,
+      pinned_sha256: identity.pinned_sha256, release: identity.release,
+      section: input.first_section, total_sections: parts.length,
       text, section_sha256: digest(text), section_bytes: Buffer.byteLength(text),
       next_read: input.first_section === parts.length ? null : { tool: "read_wfi_workflow_file",
         arguments: { ...input, first_section: input.first_section + 1 } },
-      coverage_note: "UTF-8 byte-bounded text; boundaries can split words. Concatenate every section without adding separators to reconstruct this file. A final section ends only this file, not the workflow. Digests do not prove inspection or execution.", scientific_approval: false };
+      coverage_note: "UTF-8 byte-bounded text; boundaries can split words. Concatenate every section without adding separators to reconstruct this file. A final section ends only this file, not the workflow. Digests do not prove inspection or execution.",
+      ...(identity.executable ? { run_check: "Code file. Run it only if the SHA-256 of the complete reconstructed file equals pinned_sha256." } : {}),
+      scientific_approval: false };
   }
 }
 
@@ -112,7 +149,7 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
   server.registerTool("list_wfi_workflows", { title: "Choose a WFI workflow",
-    description: "Use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow or explicitly ask to reopen a saved assessment. No module installation or paper upload.",
+    description: "Lists the available WFI workflows as a numbered menu with names and short descriptions. Useful when someone asks to use WFI without naming a workflow, so they can choose by number or name. Listing doesn't start an assessment or select Canon. Not needed when they've already chosen a workflow or want to reopen a saved assessment. No module installation or paper upload.",
     inputSchema: z.object({}).strict(), annotations }, async () => wrap(() => catalogue.list()));
   server.registerTool("start_wfi_workflow", { title: "Start a WFI workflow",
     description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. Then read required workflow files and Canon sections. No paper input or scientific approval.",
@@ -124,7 +161,7 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
         reference_limit: "Reference selection failed. Do not claim a complete scientific assessment or silently use model memory." }; }
     }));
   server.registerTool("read_wfi_workflow_file", { title: "Read WFI workflow instructions or helper",
-    description: "Read one bounded section of a selected workflow file. Use the exact workflow_digest, inspect every returned section and follow next_read until null. Files include workflow instructions and export helpers; never send paper text.",
+    description: "Read one bounded section of a selected workflow file, using the workflow_digest from start_wfi_workflow; follow next_read until null to get the whole file. Files include workflow instructions and code helpers; code files carry a pinned SHA-256 to check before running. Don't send paper text.",
     inputSchema: z.object({ workflow_id: z.string().min(1).max(80), workflow_digest: hash,
       file: fileName, first_section: z.number().int().positive() }).strict(), annotations }, async input => wrap(() => catalogue.read(input)));
 }

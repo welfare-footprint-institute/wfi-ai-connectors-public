@@ -1,0 +1,5 @@
+{
+  "schema_version": "wfi.workflow-pins/0.1",
+  "note": "Reviewed release pins for every workflow file the connector may serve. Generate with scripts/workflow-pins.ts from the staged catalogue and merge through a reviewed PR. Empty until the first pins are committed: with no pins, a configured catalogue stops the server at startup.",
+  "workflows": {}
+}
