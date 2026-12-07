@@ -86,14 +86,16 @@ export class AssessmentReferenceSessions {
   }
 
   async read(input: { selection_id: string; entry_id: string; first_section: number; section_count: number }) {
+    this.releaseIdle();
     const state = this.selected.get(input.selection_id);
     if (!state) throw new Error("Unknown or lost selection; no content substituted");
-    state.lastUsed = this.now();
     if (!Number.isInteger(input.first_section) || input.first_section < 1 ||
         !Number.isInteger(input.section_count) || input.section_count < 1 || input.section_count > 3) {
       throw new Error("Invalid section range; at most three sections per call");
     }
     if (!state.allowedIds.has(input.entry_id)) throw new Error("Unknown canon entry; no content substituted");
+    // Invalid requests must not keep an abandoned selection alive.
+    state.lastUsed = this.now();
     let source = state.sources.get(input.entry_id);
     if (!source) {
       source = state.references.read(input.entry_id).then(({ content, ...metadata }) => {

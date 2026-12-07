@@ -35,7 +35,7 @@ export function infoPage(opts: { origin: string; version: string; tokenRequired:
 <main>
 <span class="tag">Pilot</span>
 <h1>WFI workflows connector</h1>
-<p>A Model Context Protocol connector that gives Claude WFI's published workflow instructions and the public WFI Scientific Canon.</p>
+<p>A Model Context Protocol connector that gives AI assistants WFI's published workflow instructions and the public WFI Scientific Canon.</p>
 <div class="notice"><strong>Pilot: use fictional data only.</strong> Do not enter real study data, paper text, unpublished results or personal data. Outputs are not scientific approval by WFI.</div>
 <h2>Connecting</h2>
 <ul>
@@ -43,7 +43,7 @@ export function infoPage(opts: { origin: string; version: string; tokenRequired:
   <li>${opts.tokenRequired
     ? "Access needs the connector token held by WFI organisation owners, who add the connector for their organisation."
     : "No sign-in is needed: the workflow instructions and Canon references served here are public."}</li>
-  <li>Workflow files are pinned to reviewed releases; code is run only when its SHA-256 matches the published value.</li>
+  <li>Workflow files are checked against committed release pins. Assistants are instructed to verify the published file hashes before running helpers; native compliance needs separate testing.</li>
 </ul>
 <h2>What is recorded</h2>
 <ul>

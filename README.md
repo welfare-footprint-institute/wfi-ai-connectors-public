@@ -1,3 +1,9 @@
+> **7 December pilot preparation:** pinned release candidates and safeguards are
+> prepared for review; they are not published or deployed. Public access remains
+> the default. Read [release review and handoff](mcp/release-review.md) for the
+> two release identities, controlled publication gates and hosting decisions.
+> The existing researcher website remains in place.
+
 # WFI AI Connectors
 
 This repository contains public, read-only connector specifications for AI tools that need to retrieve selected files from the WFI Scientific Canon.

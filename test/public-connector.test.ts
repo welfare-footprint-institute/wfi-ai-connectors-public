@@ -115,6 +115,18 @@ describe("public connector", () => {
 });
 
 describe("reference selection capacity", () => {
+  it("expires idle selections on reads too and invalid reads do not refresh their lifetime", async () => {
+    let clock = 0;
+    const sessions = new AssessmentReferenceSessions({ repository: PUBLIC_REPOSITORY, fetcher: canonFetcher(),
+      idleMs: 60000, clock: () => clock });
+    const selected = await sessions.start();
+    clock = 50000;
+    await expect(sessions.read({ selection_id: selected.selection_id, entry_id: "missing", first_section: 1, section_count: 1 }))
+      .rejects.toThrow("Unknown canon entry");
+    clock = 60000;
+    await expect(sessions.read({ selection_id: selected.selection_id, entry_id: "terminology", first_section: 1, section_count: 1 }))
+      .rejects.toThrow("Unknown or lost selection");
+  });
   it("releases selections unused for the idle period, never active ones, and fails visibly for released ones", async () => {
     let clock = 1_000_000_000;
     const sessions = new AssessmentReferenceSessions({ repository: PUBLIC_REPOSITORY, fetcher: canonFetcher(),
@@ -134,4 +146,14 @@ describe("reference selection capacity", () => {
     expect(stillThere.selection_id).toBe(active.selection_id);
     await expect(sessions.start()).rejects.toThrow("Selection capacity reached");
   });
+});
+
+it("does not log caller-supplied unknown tool or RPC names", () => {
+  const lines: string[] = [], audit = new AuditLog(line => lines.push(line));
+  audit.record({ event: "tool_call", tool: "confidential_paper_title" });
+  audit.record({ event: "rpc", method: "confidential/paper" });
+  expect(lines.join("\n")).not.toContain("confidential");
+  expect(lines.map(line => JSON.parse(line))).toEqual([
+    expect.objectContaining({ tool: "[unrecognised]" }), expect.objectContaining({ method: "[unrecognised]" }),
+  ]);
 });

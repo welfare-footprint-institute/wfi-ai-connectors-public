@@ -133,7 +133,7 @@ it("advertises a complete startup menu without selecting references or a workflo
   await client.connect(new StreamableHTTPClientTransport(new URL(server.origin + "/mcp")));
   try {
     const instructions = client.getInstructions()!;
-    expect(instructions).toContain("without naming a workflow, list_wfi_workflows gives a numbered list");
+    expect(instructions).toContain("call list_wfi_workflows FIRST");
     expect(instructions).toContain("If they name a workflow, start that one");
     expect(instructions).toContain("reopen a saved assessment");
     expect(instructions).toContain("own instructions take precedence");
@@ -141,10 +141,10 @@ it("advertises a complete startup menu without selecting references or a workflo
     const tools = await client.listTools();
     const listDescription = tools.tools.find(t => t.name === "list_wfi_workflows")?.description ?? "";
     expect(listDescription).toContain("numbered menu");
-    // No instructions that override the person.
-    for (const text of [instructions, listDescription, ...tools.tools.map(t => t.description ?? "")]) {
-      expect(text).not.toMatch(/\bFIRST\b|\bALL\b|Never ask|Do not ask|immediately/);
-    }
+    expect(instructions).toContain("bare WFI mention");
+    expect(instructions).toContain("Show ALL returned workflows");
+    expect(instructions).toContain("Wait for their choice");
+    expect(listDescription).toContain("Use FIRST");
     const result = decode(await client.callTool({ name: "list_wfi_workflows", arguments: {} }));
     expect(result.menu.split("\n")).toEqual([
       "1. Invented Module I fixture — Synthetic transport test only",

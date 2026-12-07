@@ -19,8 +19,9 @@ it("serves pinned files with their release pin and marks code files", () => {
   const c = new WorkflowCatalogue(catalogue(), { pins: pins() });
   expect(c.pinned).toBe(true);
   const start = c.start("module-i");
-  expect(start.files["workflow_runtime.py"]).toMatchObject({ executable: true, pinned_sha256: sha("def export():\n    return 'invented'\n") });
-  expect(start.files["SKILL.md"].executable).toBe(false);
+  expect(start.file_pins["workflow_runtime.py"]).toMatchObject({ executable: true, pinned_sha256: sha("def export():\n    return 'invented'\n") });
+  expect(start.file_pins["SKILL.md"].executable).toBe(false);
+  expect(Object.keys(start.files["workflow_runtime.py"]).sort()).toEqual(["bytes", "sha256"]);
   expect(start.instructions).toContain("run it only if that equals pinned_sha256");
   const code = c.read({ ...start.first_read.arguments, file: "workflow_runtime.py" });
   expect(code.pinned_sha256).toBe(code.file_sha256);
@@ -51,6 +52,18 @@ it("refuses a catalogue whose code, text or file list differs from the pins, nam
   const version = catalogue(); version.workflows[0].package_version = "0.2";
   expect(() => new WorkflowCatalogue(version, { pins: pins() })).toThrow("module-i: not pinned");
   expect(() => pinsFromCatalogue(catalogue().workflows, {})).toThrow("Missing --release for: module-i");
+});
+
+it("pins model-facing metadata and the complete workflow inventory as well as file bytes", () => {
+  for (const field of ["name", "description"] as const) {
+    const changed = catalogue(); changed.workflows[0][field] = "Changed model-facing instructions";
+    expect(() => new WorkflowCatalogue(changed, { pins: pins() })).toThrow("metadata differs");
+  }
+  const original = catalogue(), second = structuredClone(original.workflows[0]);
+  second.id = "another-workflow";
+  const both = { ...original, workflows: [...original.workflows, second] };
+  const pinnedBoth = pinsFromCatalogue(both.workflows, { "module-i": "invented-v1", "another-workflow": "invented-v1" });
+  expect(() => new WorkflowCatalogue(original, { pins: pinnedBoth })).toThrow("pinned workflow missing");
 });
 
 it("accepts a newly pinned release alongside the current one during a switch-over", () => {

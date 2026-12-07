@@ -4,9 +4,9 @@
  * with Railway access can edit without review. Pins are committed to this
  * repository in src/workflow-pins.json (reviewed, protected main) and compiled
  * into the build, and the server refuses to start if any configured workflow
- * file differs from its pin. So no file
- * a member's Claude reads or runs, in particular code, can change without a
- * reviewed commit. Each read response carries the pin so the workflow can
+ * file differs from its pin. Variable-only changes cannot silently change accepted workflow files or
+ * metadata. Administrators who can replace the server remain trusted; protected
+ * reviews and deployment IAM must enforce the reviewed-source boundary. Each read response carries the pin so the workflow can
  * check a code file before running it.
  */
 import { z } from "zod";
@@ -17,6 +17,8 @@ export const workflowFileName = z.string().max(250).regex(/^[A-Za-z0-9][A-Za-z0-
 export const workflowId = z.string().regex(/^[a-z][a-z0-9-]{0,79}$/);
 
 const pinSchema = z.object({
+  name: z.string().min(1).max(150),
+  description: z.string().min(1).max(1000),
   package_id: z.string().min(1).max(150),
   package_version: z.string().min(1).max(150),
   /** Tag or URL of the reviewed package release these hashes come from. */
@@ -51,7 +53,7 @@ export function committedWorkflowPins(): WorkflowPins {
   return workflowPinsSchema.parse(committed);
 }
 
-type CatalogueWorkflow = { id: string; package_id: string; package_version: string; archive_sha256: string;
+type CatalogueWorkflow = { id: string; name: string; description: string; package_id: string; package_version: string; archive_sha256: string;
   files: Record<string, { sha256: string }> };
 
 /** Returns the matching pin per workflow; throws, naming workflow IDs and file
@@ -59,11 +61,17 @@ type CatalogueWorkflow = { id: string; package_id: string; package_version: stri
 export function assertCatalogueMatchesPins(workflows: readonly CatalogueWorkflow[], pins: WorkflowPins): Map<string, WorkflowPin> {
   const problems: string[] = [];
   const matched = new Map<string, WorkflowPin>();
+  for (const id of Object.keys(pins.workflows)) {
+    if (!workflows.some(w => w.id === id)) problems.push(`${id}: pinned workflow missing from catalogue`);
+  }
   for (const workflow of workflows) {
     const releases = Object.hasOwn(pins.workflows, workflow.id) ? pins.workflows[workflow.id] : [];
     const pin = releases.find(r => r.package_version === workflow.package_version);
     if (!pin) { problems.push(`${workflow.id}: not pinned`); continue; }
     matched.set(workflow.id, pin);
+    if (pin.name !== workflow.name || pin.description !== workflow.description) {
+      problems.push(`${workflow.id}: model-facing metadata differs from pin`);
+    }
     if (pin.package_id !== workflow.package_id || pin.archive_sha256 !== workflow.archive_sha256) {
       problems.push(`${workflow.id}: package identity differs from pin`);
     }
@@ -88,7 +96,8 @@ export function pinsFromCatalogue(workflows: readonly CatalogueWorkflow[], relea
   if (missing.length) throw new Error(`Missing --release for: ${missing.join(", ")}`);
   const result: Record<string, WorkflowPin[]> = keep ? structuredClone(keep.workflows) : {};
   for (const w of workflows) {
-    const pin: WorkflowPin = { package_id: w.package_id, package_version: w.package_version, release: releases[w.id],
+    const pin: WorkflowPin = { name: w.name, description: w.description,
+      package_id: w.package_id, package_version: w.package_version, release: releases[w.id],
       archive_sha256: w.archive_sha256,
       files: Object.fromEntries(Object.entries(w.files).sort(([a], [b]) => a.localeCompare(b)).map(([name, f]) => [name, f.sha256])) };
     result[w.id] = [pin, ...(result[w.id] ?? []).filter(r => r.package_version !== w.package_version)].slice(0, 4);

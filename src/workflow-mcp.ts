@@ -87,7 +87,7 @@ export class WorkflowCatalogue {
     const workflows = [...this.items.values()].map(({ files, ...item }) => ({ ...item, release: this.releases.get(item.id) ?? null }));
     return { workflows,
       menu: workflows.map((item, index) => `${index + 1}. ${item.name} — ${item.description}`).join("\n"),
-      next_step: "Show this numbered list so the person can choose a workflow by number or name.",
+      next_step: "Show the entire numbered menu with names and descriptions now, then ask which tool the person wants. They may reply with its number or name. Do not start a workflow or select Canon until they choose. Do not replace the menu with a question asking them to name a workflow.",
       status: "pilot", audience: "Pilot; fictional data only", scientific_approval: false,
       installation: "One WFI connection. Choose a workflow for each new assessment; no module ZIP or saved project instructions required for this route." };
   }
@@ -96,7 +96,12 @@ export class WorkflowCatalogue {
     if (!item) throw new Error("Workflow unavailable; no substitute selected");
     const { files, ...metadata } = item;
     return { ...metadata, scientific_approval: false, release: this.releases.get(id) ?? null,
-      files: Object.fromEntries(Object.entries(files).map(([name, file]) => [name, this.fileIdentity(id, name, file)])),
+      // Preserve the deployed bytes/sha256-only shape for existing loaders.
+      files: Object.fromEntries(Object.entries(files).map(([name, { text, ...identity }]) => [name, identity])),
+      file_pins: Object.fromEntries(Object.entries(files).map(([name, file]) => {
+        const { bytes, sha256, ...pin } = this.fileIdentity(id, name, file);
+        return [name, pin];
+      })),
       instructions: "This loads the selected workflow through the WFI connector; it is not a natively installed skill. " +
         "Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md and REFERENCE_ACCESS.md with read_wfi_workflow_file before going beyond scope, " +
         "and follow the selected package's own stages, contracts and supporting-file links (including knowledge/ paths) rather than Module I's paper sequence. " +
@@ -149,7 +154,7 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
   server.registerTool("list_wfi_workflows", { title: "Choose a WFI workflow",
-    description: "Lists the available WFI workflows as a numbered menu with names and short descriptions. Useful when someone asks to use WFI without naming a workflow, so they can choose by number or name. Listing doesn't start an assessment or select Canon. Not needed when they've already chosen a workflow or want to reopen a saved assessment. No module installation or paper upload.",
+    description: "Use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow or explicitly ask to reopen a saved assessment. No module installation or paper upload.",
     inputSchema: z.object({}).strict(), annotations }, async () => wrap(() => catalogue.list()));
   server.registerTool("start_wfi_workflow", { title: "Start a WFI workflow",
     description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. Then read required workflow files and Canon sections. No paper input or scientific approval.",

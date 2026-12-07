@@ -7,8 +7,11 @@
 
 export type AuditWriter = (line: string) => void;
 
-const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
-const RPC_METHOD = /^[a-z][a-z/_]{0,63}$/;
+// Request-supplied names are not trusted log labels: even an unknown tool or
+// RPC name could contain content. Log known protocol/tool names only.
+const TOOL_NAMES = new Set(["list_wfi_workflows", "start_wfi_workflow", "read_wfi_workflow_file",
+  "start_canon_assessment", "read_canon_sections"]);
+const RPC_METHODS = new Set(["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"]);
 const UNKNOWN = "[unrecognised]";
 
 export type AuditEvent =
@@ -22,8 +25,8 @@ export class AuditLog {
 
   record(input: AuditEvent) {
     const line: Record<string, string> = { ts: this.now().toISOString(), event: input.event };
-    if (input.event === "tool_call") line.tool = typeof input.tool === "string" && TOOL_NAME.test(input.tool) ? input.tool : UNKNOWN;
-    if (input.event === "rpc") line.method = typeof input.method === "string" && RPC_METHOD.test(input.method) ? input.method : UNKNOWN;
+    if (input.event === "tool_call") line.tool = typeof input.tool === "string" && TOOL_NAMES.has(input.tool) ? input.tool : UNKNOWN;
+    if (input.event === "rpc") line.method = typeof input.method === "string" && RPC_METHODS.has(input.method) ? input.method : UNKNOWN;
     this.write(JSON.stringify(line));
   }
 }

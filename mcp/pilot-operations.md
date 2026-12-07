@@ -1,4 +1,12 @@
-# WFI workflows connector — pilot operations
+# WFI workflows connector — proposed Railway operations
+
+**Not the current deployment configuration.** This is the supplied Railway
+reference runbook, retained for context. Hosting is undecided; Google Cloud is
+proposed. The actual prepared releases, review/publication order, compatibility
+and remaining owner actions are in [release review](release-review.md). URLs
+below are proposed, not live or verified. Do not copy its retention/DNS claims
+into an operational handoff without checking the selected provider.
+
 
 The connector serves WFI's published workflow instructions and the public Canon.
 No sign-in is needed. The controls that matter are that a deploy or a variable edit

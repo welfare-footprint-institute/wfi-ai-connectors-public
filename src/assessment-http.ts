@@ -28,7 +28,7 @@ const instructions = "WFI workflow pilot, for use with fictional data only; not 
   "Missing required references block a complete scientific assessment: report them rather than filling the gap from memory or unindexed or private sources. " +
   "The service takes reference identifiers only, not paper content or personal data. " +
   "Selections last only for this server process and are released after a long period without use; if one is lost, report it rather than silently starting again with newer references.";
-const workflowInstructions = " If someone asks to use WFI without naming a workflow, list_wfi_workflows gives a numbered list of workflows to offer them. " +
+const workflowInstructions = " When WFI is invoked without a specific workflow, including a bare WFI mention, greeting or request to get started, call list_wfi_workflows FIRST. Show ALL returned workflows immediately as a numbered list with each name and short description, then ask which one the person wants. Never ask them to name a workflow before showing the choices, omit choices, or default to Module I. Wait for their choice before calling start_wfi_workflow or selecting Canon. " +
   "If they name a workflow, start that one; if they ask to reopen a saved assessment, keep its saved identity and provenance and ask for the file only if it isn't attached. " +
   "For a new assessment, start_wfi_workflow returns the file manifest and already selects Canon, so no separate selection is needed; then read the workflow's instructions with read_wfi_workflow_file. " +
   "No module ZIP or project setup is required. Workflow code files are pinned to a reviewed release: check a file's SHA-256 against pinned_sha256 before running it. " +
@@ -119,13 +119,17 @@ export async function startAssessmentHttp(opts: {
   } };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+async function main() {
   const env = process.env;
   const publicOrigin = env.WFI_PUBLIC_ORIGIN ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : undefined);
   const access = ConnectorAccess.fromEnvironment(env);
   const catalogue = workflowCatalogueInputFromEnvironment(env);
+  const pins = committedWorkflowPins();
+  if (Object.keys(pins.workflows).length && catalogue === undefined) {
+    throw new Error("Pinned workflow catalogue is required; no reference-only substitute");
+  }
   // A configured catalogue must match the reviewed pins compiled into this build.
-  const workflows = catalogue === undefined ? undefined : new WorkflowCatalogue(catalogue, { pins: committedWorkflowPins() });
+  const workflows = catalogue === undefined ? undefined : new WorkflowCatalogue(catalogue, { pins });
   const idleHours = env.WFI_SELECTION_IDLE_HOURS ? Number(env.WFI_SELECTION_IDLE_HOURS) : undefined;
   const pilot = await startAssessmentHttp({ port: Number(env.PORT ?? 8080), host: "0.0.0.0", publicOrigin, workflows, access,
     selectionIdleMs: idleHours === undefined ? undefined : Math.round(idleHours * 3600 * 1000) });
@@ -133,4 +137,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(JSON.stringify({ ts: new Date().toISOString(), startup: "wfi-mcp", version: HTTP_VERSION, origin: pilot.origin,
     token_required: Boolean(access), workflows: workflows ? workflows.list().workflows.length : 0, workflows_pinned: workflows?.pinned ?? false }));
   process.on("SIGTERM", async () => { await pilot.close(); process.exit(0); });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void main().catch(() => {
+    // Configuration/pin errors can contain operator-supplied values. Keep raw
+    // diagnostics in local checks; never emit them from the hosted entrypoint.
+    console.error(JSON.stringify({ ts: new Date().toISOString(), event: "startup_failed" }));
+    process.exitCode = 1;
+  });
 }
