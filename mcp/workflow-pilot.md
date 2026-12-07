@@ -69,3 +69,10 @@ workflow choice, instruction/reference access, file capability and persistence.
 The source is shared, but model/tool availability, policy and quotas differ;
 workspace functionality does not establish personal-plan acceptance. No paid
 upgrade is part of this test strategy.
+
+
+## Verified package downloads
+
+A pinned `start_wfi_workflow` response includes `package_download`: the exact WFI GitHub release ZIP URL, archive SHA-256, independent tagged publication URLs and package root. The descriptor comes from committed release pins, never deployment variables or caller URLs. Use ordinary code/file HTTPS to retrieve real bytes and verify the archive, exact safe membership, every file's size/hash and committed file pins before extracting or executing supplied code. Read the verified package's RUNTIME.md. Missing publication, a mismatch or blocked network stops supplied-code execution; offer the same verified ZIP upload/individual setup instead of automatically transcribing helpers through model text.
+
+For saved-assessment recovery, `list_wfi_workflows` accepts **both** `workflow_id` and `package_version` to resolve an exact retained package without selecting Canon or showing the new-assessment menu. It returns the same pin shape as startup. Unknown versions fail; the current version is never substituted. An empty call still returns the original nine-choice menu. All five tools remain read-only, with no case uploads/storage. Native availability and scientific approval are separate checks.

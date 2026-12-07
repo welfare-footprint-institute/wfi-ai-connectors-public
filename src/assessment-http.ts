@@ -19,7 +19,7 @@ import { committedWorkflowPins } from "./workflow-pins.js";
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.3.0";
+export const HTTP_VERSION = "0.3.1";
 const RAILWAY_HEALTHCHECK_HOST = "healthcheck.railway.app";
 const instructions = "WFI workflow pilot, for use with fictional data only; not scientific approval. " +
   "Use start_canon_assessment once at the start of an assessment and keep its selection_id and revision. " +

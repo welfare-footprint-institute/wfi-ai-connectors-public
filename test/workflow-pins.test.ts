@@ -88,3 +88,31 @@ it("refuses to start on a public origin with unpinned workflows", async () => {
   expect(pinned.origin).toBe("https://mcp.welfarefootprint.org");
   await pinned.close();
 });
+
+it("exposes only pinned WFI ZIP downloads and resolves retained checkers without substitution", () => {
+  const old = catalogue(); old.workflows[0].package_id = "wfi-module-i";
+  const current = structuredClone(old); current.workflows[0].package_version = "0.2";
+  const base = "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/";
+  const accepted = pinsFromCatalogue(current.workflows, {"module-i":base+"workflow-pilot-2026-12-07.3"},
+    pinsFromCatalogue(old.workflows, {"module-i":base+"workflow-pilot-2026-12-07.2"}));
+  const c = new WorkflowCatalogue(current, {pins:accepted});
+  expect(c.start("module-i").package_download).toMatchObject({
+    url:base.replace('/tag/', '/download/')+"workflow-pilot-2026-12-07.3/wfi-module-i.zip",
+    sha256:current.workflows[0].archive_sha256, package_version:"0.2", root_directory:"wfi-module-i" });
+  const recovered = c.package("module-i", "0.1");
+  expect(recovered.package_download.package_version).toBe("0.1");
+  expect(recovered.package_download.verification_url).toBe("https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/workflow-pilot-2026-12-07.2/releases/workflow-pilot-2026-12-07.2.json");
+  expect(recovered.file_pins['SKILL.md'].pinned_sha256).toBe(accepted.workflows['module-i'][1].files['SKILL.md']);
+  recovered.file_pins['SKILL.md'].pinned_sha256 = '0'.repeat(64);
+  expect(c.package('module-i','0.1').file_pins['SKILL.md'].pinned_sha256).not.toBe('0'.repeat(64));
+  for (const [id, version] of [['module-i','latest'], ['module-i','absent'], ['constructor','0.1']]) {
+    expect(()=>c.package(id,version)).toThrow('Exact reviewed package unavailable');
+  }
+  expect(new WorkflowCatalogue(old).start('module-i').package_download).toBeNull();
+  for (const release of [base+'main',base+'latest',base+'workflow-pilot-2026-12-07.3?x=1',base.replace('github.com','evil.example')+'workflow-pilot-2026-12-07.3']) {
+    const bad = pinsFromCatalogue(old.workflows, {'module-i':release});
+    const unlisted = new WorkflowCatalogue(old,{pins:bad});
+    expect(unlisted.start('module-i').package_download).toBeNull();
+    expect(()=>unlisted.package('module-i','0.1')).toThrow('Exact reviewed package unavailable');
+  }
+});
