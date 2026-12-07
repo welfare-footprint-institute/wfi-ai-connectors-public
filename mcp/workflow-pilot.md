@@ -30,8 +30,10 @@ the original name, then `_2` through `_8`. Each is bounded to 100,000 characters
 limit. The configuration is limited to 6 MiB decompressed JSON, 32 workflows, 32 files
 per workflow and 4 MiB total text. The server validates content identities at
 startup; it never discovers filesystem paths, follows package links or runs
-these scripts. No configured catalogue means the original reference tools only.
-Malformed configuration stops startup; it does not silently serve other files.
+these scripts. With committed workflow pins, an absent catalogue stops the
+hosted entrypoint; it does not fall back to reference-only tools. Local
+reference-only library/test use remains possible. Malformed configuration stops
+startup; it does not silently serve other files.
 
 **Every configured workflow file is public** (or limited by the optional
 connector token). Stage only material authorized for that exposure. Every file

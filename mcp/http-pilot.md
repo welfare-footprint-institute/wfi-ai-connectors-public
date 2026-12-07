@@ -5,9 +5,11 @@ an information page at `/`. It uses this repository's assessment-scoped client
 and tools. It does not replace the existing stdio entry point or modify the Canon
 publisher. `PORT` supplies the listening port; `WFI_PUBLIC_ORIGIN` (falling back
 to Railway's `RAILWAY_PUBLIC_DOMAIN`) supplies the exact HTTPS origin. Local
-checks use loopback. Railway builds the root `Dockerfile` from protected `main`;
-see [pilot operations](pilot-operations.md) for the domain, deploys, workflow
-pins, the optional token and logging.
+checks use loopback. The root `Dockerfile` prepares a controlled source build;
+protected-main deployment, hosting and access configuration remain pending. See
+[the release handoff](release-review.md) for the current state and required
+sequence. [Pilot operations](pilot-operations.md) is a proposed Railway reference
+runbook, not confirmation of the live setup.
 
 **Access.** The workflow instructions and Canon references are public, so no
 sign-in is required. An optional rotatable token (`WFI_CONNECTOR_TOKENS`) can

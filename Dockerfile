@@ -1,4 +1,4 @@
-# WFI workflows connector (pilot). Railway builds this from the protected main branch.
+# WFI workflows connector (pilot). Prepared for controlled source builds from reviewed main.
 # Build stage: compile from the reviewed source in this commit, including src/workflow-pins.json.
 FROM node:22-alpine AS build
 WORKDIR /app

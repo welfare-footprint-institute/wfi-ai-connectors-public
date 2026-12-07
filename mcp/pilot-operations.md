@@ -101,7 +101,9 @@ To publish a new workflow release:
 4. Switch the Railway catalogue variable to the new catalogue (this redeploys).
 5. Later, a PR removes the old release from the pins.
 
-**First deployment of this change:** the committed pins file is empty. Before
+**Historical reference-branch setup (superseded):** the supplied branch started with empty pins.
+The current branch already contains both prepared release sets; follow [the release
+handoff](release-review.md) rather than the old first-deployment steps below. Before
 merging, generate pins from the catalogue currently staged in Railway (step 2
 without `--keep`), with one `--release` per workflow, and commit them in the same
 PR. Otherwise the server will not start while a catalogue is configured.

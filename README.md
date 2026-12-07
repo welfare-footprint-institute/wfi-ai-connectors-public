@@ -130,4 +130,4 @@ Welfare Footprint Institute
 
 ## Optional workflow-selection prototype
 
-The HTTP pilot can optionally serve explicitly staged workflow instructions and helpers through the same connection as Canon retrieval. See [the workflow prototype contract](mcp/workflow-pilot.md). No real workflow catalogue is included here; the original reference-only mode remains the default. Native account acceptance and scientific clearance are separate.
+The HTTP pilot can optionally serve explicitly staged workflow instructions and helpers through the same connection as Canon retrieval. See [the workflow prototype contract](mcp/workflow-pilot.md). No real workflow catalogue is included here. With committed pins, the hosted entrypoint requires a matching staged catalogue and refuses to start without one; reference-only library/test use remains available. Native account acceptance and scientific clearance are separate.
