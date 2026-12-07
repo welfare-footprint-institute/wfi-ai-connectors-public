@@ -1,4 +1,4 @@
-# Required status check for main. Railway's "Wait for CI" holds each deploy until this passes.
+# Prepared main/PR check. Required branch checks and deployment gating need owner configuration.
 name: ci
 on:
   push:
