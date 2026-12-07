@@ -6,9 +6,9 @@ chooses the workflow for this assessment. The client reads its instructions
 through the same connection; no separately installed module skill is implied.
 The host still supplies the model, code execution and file tools.
 
-On a bare WFI invocation or a general request to get started, the client must
-call `list_wfi_workflows` first and show every returned tool as a numbered menu
-with names and descriptions, then ask the person to choose by number or name.
+On a general request to use WFI without a named workflow, the client can call
+`list_wfi_workflows` and offer the numbered menu so the person can choose by
+number or name. The person's own instructions take precedence.
 The menu is generated from the configured catalogue, not a separately maintained
 list. Listing performs no Canon retrieval and starts no workflow. A specific
 workflow request can proceed directly; reopening a saved assessment retains its
@@ -30,11 +30,17 @@ the original name, then `_2` through `_8`. Each is bounded to 100,000 characters
 limit. The configuration is limited to 6 MiB decompressed JSON, 32 workflows, 32 files
 per workflow and 4 MiB total text. The server validates content identities at
 startup; it never discovers filesystem paths, follows package links or runs
-these scripts. No configured catalogue means the original reference tools only.
-Malformed configuration stops startup; it does not silently serve other files.
+these scripts. With committed workflow pins, an absent catalogue stops the
+hosted entrypoint; it does not fall back to reference-only tools. Local
+reference-only library/test use remains possible. Malformed configuration stops
+startup; it does not silently serve other files.
 
-**Every configured workflow file is readable without authentication.** Stage
-only material the operator has explicitly authorized for that exposure. This
+**Every configured workflow file is public** (or limited by the optional
+connector token). Stage only material authorized for that exposure. Every file
+must match a reviewed release pin in `src/workflow-pins.json`; otherwise the
+server does not start. Read responses carry `executable`, `pinned_sha256` and
+`release`, and Claude is asked to run a code file only if its SHA-256 equals
+the pin. This
 repository contains no real workflow text, private Knowledge, paper payloads or
 Canon copies. Its tests use invented data. Local packaging/testing is not
 permission to publish restricted materials or scientific clearance.

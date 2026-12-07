@@ -1,0 +1,14 @@
+name: release-readiness
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/verify-published-releases.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json --manifest releases/workflow-pilot-2026-12-07.1.json
