@@ -70,6 +70,49 @@ class ReleaseAssetsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'differs from committed pins'):
             checker.verify(self.file,self.pins)
 
+    def test_verification_url_is_bound_to_same_tag_and_repository(self):
+        source = 'https://raw.githubusercontent.com/welfare-footprint-institute/invented/v0.1/releases/v0.1.json'
+        self.manifest['verification_url'] = source
+        self.file.write_text(json.dumps(self.manifest))
+        checker.verify(self.file, self.pins)
+        for changed in [source.replace('/v0.1/', '/main/'), source.replace('/invented/', '/unlisted/'), source + '?revision=new']:
+            self.manifest['verification_url'] = changed
+            self.file.write_text(json.dumps(self.manifest))
+            with self.assertRaisesRegex(ValueError, 'exact same public release tag'):
+                checker.verify(self.file, self.pins)
+
+    def with_tagged_verification_source(self):
+        source = 'https://raw.githubusercontent.com/welfare-footprint-institute/invented/v0.1/releases/v0.1.json'
+        self.manifest['verification_url'] = source
+        self.file.write_text(json.dumps(self.manifest))
+        (self.assets/'workflow-release-manifest.json').write_bytes(self.file.read_bytes())
+        sums = ''.join(sha(p.read_bytes())+'  '+p.name+'\n' for p in sorted(self.assets.iterdir()) if p.name != 'SHA256SUMS')
+        (self.assets/'SHA256SUMS').write_text(sums)
+        return source
+
+    def test_published_tagged_source_must_match_exact_release_bytes(self):
+        source = self.with_tagged_verification_source()
+        def fetched(url, timeout):
+            return io.BytesIO(self.file.read_bytes() if url == source else (self.assets/url.rsplit('/',1)[1]).read_bytes())
+        with patch.object(published,'urlopen',side_effect=fetched):
+            result = published.verify_published(self.file,self.pins)
+            self.assertTrue(result['publication_verified'])
+            self.assertTrue(result['tagged_verification_source_checked'])
+        def changed(url, timeout):
+            return io.BytesIO(b' '+self.file.read_bytes()) if url == source else fetched(url,timeout)
+        with patch.object(published,'urlopen',side_effect=changed):
+            with self.assertRaisesRegex(ValueError,'Tagged verification source differs'):
+                published.verify_published(self.file,self.pins)
+
+    def test_unavailable_tagged_source_does_not_echo_network_details(self):
+        source = self.with_tagged_verification_source()
+        def fetched(url, timeout):
+            if url == source: raise Exception('Sensitive redirect details')
+            return io.BytesIO((self.assets/url.rsplit('/',1)[1]).read_bytes())
+        with patch.object(published,'urlopen',side_effect=fetched):
+            with self.assertRaisesRegex(ValueError,'^Tagged verification source unavailable$'):
+                published.verify_published(self.file,self.pins)
+
     def test_unavailable_publication_does_not_echo_network_details(self):
         with patch.object(published,'urlopen',side_effect=Exception('Sensitive redirect details')):
             with self.assertRaisesRegex(ValueError, '^Published pilot asset unavailable: workflow-release-manifest.json$'):

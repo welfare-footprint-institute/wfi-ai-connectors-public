@@ -1,4 +1,34 @@
-# Prepared pilot release and controlled handoff
+# Pilot releases and controlled handoff
+
+## Claude-readable verification candidate — 7 December
+
+The baseline and `.1` prereleases are now published, and the temporary Railway
+pilot runs reviewed main `4aa3f3f` with the `.1` catalogue. They remain unchanged.
+The paired workbench PR #96 records that rollout and adds the `.2` candidate.
+
+`workflow-pilot-2026-12-07.2` changes delivery verification only: its independent
+`verification_url` is this repository's committed full manifest at the exact
+release tag. Packages request a compact factual projection for their selected
+workflow (complete filenames/byte counts/hashes), since Claude's web tool blocks
+GitHub release-download assets and summarizes large documents. They verify every
+received workflow file against the extracted public facts and compiled pins;
+missing/mismatched facts still stop execution. No manifest raw-byte hash is
+claimed for model-extracted JSON. Scientific content and latest-Canon selection
+are unchanged; the fact source is not the connector or testing website.
+
+The full manifest and ZIP/Skill assets remain the same publication model. The
+publication checker additionally downloads `verification_url` and requires its
+bytes to equal the committed full manifest/release asset. Metadata checks reject
+another repository, `main`, another tag or a query-suffixed source. Publish the
+new tag/assets only after review, then verify both independent URLs before
+source deployment. Existing baseline/`.1` pin records remain byte-identical;
+`.2` is the third accepted version for each workflow. Previous published files
+are never rewritten. Native Claude saving/reopening remains pending until the
+new candidate is actually deployed and tested. Hosting remains the temporary
+personal Railway; protected-main/deployment governance is not established by
+this change.
+
+## Historical preparation before publication
 
 This branch prepares safeguards and release fingerprints. It does **not** make
 the proposed tags/assets exist, change branch rules, deploy, migrate hosting or

@@ -27,6 +27,11 @@ def verify(manifest_path, pins_path, assets=None):
     require(tag_url.endswith('/' + manifest['release_tag']) and
             manifest['manifest_url'] == tag_url.replace('/tag/', '/download/') + '/workflow-release-manifest.json',
             'release URL mismatch')
+    if 'verification_url' in manifest:
+        repository = tag_url.split('/')[4]
+        expected_verification = ('https://raw.githubusercontent.com/welfare-footprint-institute/' + repository + '/' +
+                                 manifest['release_tag'] + '/releases/' + manifest['release_tag'] + '.json')
+        require(manifest['verification_url'] == expected_verification, 'verification URL must use the exact same public release tag')
     require(pins['schema_version'] == 'wfi.workflow-pins/0.1', 'invalid pins schema')
     workflows = manifest['workflows']
     require(1 <= len(workflows) <= 32 and len({w['id'] for w in workflows}) == len(workflows), 'invalid workflow inventory')
