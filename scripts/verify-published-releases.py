@@ -33,8 +33,17 @@ def verify_published(manifest_path, pins_path):
             if len(data) > 500000:
                 raise ValueError('Oversized public release asset')
             (folder/name).write_bytes(data)
+        if manifest.get('verification_url'):
+            try:
+                with urlopen(manifest['verification_url'], timeout=30) as response:
+                    verification_bytes = response.read(500001)
+            except Exception:
+                raise ValueError('Tagged verification source unavailable') from None
+            if verification_bytes != manifest_path.read_bytes():
+                raise ValueError('Tagged verification source differs from release manifest')
         result = checker.verify(manifest_path, pins_path, folder)
         result['publication_verified'] = True
+        result['tagged_verification_source_checked'] = bool(manifest.get('verification_url'))
         return result
 
 
