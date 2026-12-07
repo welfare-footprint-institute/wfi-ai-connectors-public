@@ -40,7 +40,17 @@ export async function startAssessmentHttp(opts: {
   access?: ConnectorAccess;
   audit?: AuditLog; selectionIdleMs?: number; now?: () => number;
 } = {}) {
-  let origin: string;
+  // Reject configuration before binding. A failed startup must not leave a
+  // listening health endpoint behind when the hosted entrypoint catches errors.
+  const candidate = new URL(opts.publicOrigin ?? "http://127.0.0.1");
+  if (candidate.username || candidate.password || candidate.pathname !== "/" || candidate.search || candidate.hash ||
+      !(candidate.protocol === "https:" || (candidate.protocol === "http:" && candidate.hostname === "127.0.0.1"))) {
+    throw new Error("Use an exact HTTPS origin or loopback");
+  }
+  if (candidate.protocol === "https:" && opts.workflows && !opts.workflows.pinned) {
+    throw new Error("Workflow files must match src/workflow-pins.json for a public HTTPS origin");
+  }
+  let origin = candidate.origin;
   const audit = opts.audit ?? new AuditLog();
   const active = new Set<McpServer>();
   const sessions = new AssessmentReferenceSessions({ repository: PUBLIC_REPOSITORY,
@@ -100,18 +110,17 @@ export async function startAssessmentHttp(opts: {
     }
   });
   http.requestTimeout = 20000; http.headersTimeout = 15000; http.keepAliveTimeout = 5000;
-  await new Promise<void>(resolve => http.listen(opts.port ?? 0, opts.host ?? "127.0.0.1", resolve));
-  const fail = async (message: string): Promise<never> => { await new Promise<void>(resolve => http.close(() => resolve())); throw new Error(message); };
-  const address = http.address();
-  const candidate = new URL(opts.publicOrigin ?? `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`);
-  if (candidate.username || candidate.password || candidate.pathname !== "/" || candidate.search || candidate.hash ||
-      !(candidate.protocol === "https:" || (candidate.protocol === "http:" && candidate.hostname === "127.0.0.1"))) {
-    await fail("Use an exact HTTPS origin or loopback");
+  await new Promise<void>((resolve, reject) => {
+    http.once("error", reject);
+    http.listen(opts.port ?? 0, opts.host ?? "127.0.0.1", () => {
+      http.removeListener("error", reject);
+      resolve();
+    });
+  });
+  if (opts.publicOrigin === undefined) {
+    const address = http.address();
+    origin = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
   }
-  if (candidate.protocol === "https:" && opts.workflows && !opts.workflows.pinned) {
-    await fail("Workflow files must match src/workflow-pins.json for a public HTTPS origin");
-  }
-  origin = candidate.origin;
   return { origin, async close() {
     for (const mcp of active) await mcp.close();
     http.closeAllConnections();

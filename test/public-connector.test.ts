@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createServer, Server } from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { startAssessmentHttp, PUBLIC_REPOSITORY } from "../src/assessment-http.js";
@@ -105,6 +106,29 @@ describe("public connector", () => {
       expect(String(e)).not.toContain("spaces");
     }
     expect(ConnectorAccess.fromEnvironment({ WFI_CONNECTOR_TOKENS: `${token()}, ${token()}` })).toBeInstanceOf(ConnectorAccess);
+  });
+
+  it("rejects invalid public origins before opening a listener", async () => {
+    const listen = vi.spyOn(Server.prototype, "listen").mockImplementation(() => {
+      throw new Error("Unexpected listener during invalid configuration");
+    });
+    try {
+      for (const publicOrigin of ["invalid", "http://untrusted.invalid", "https://example.org/path", "https://user:secret@example.org"]) {
+        await expect(startAssessmentHttp({ publicOrigin })).rejects.toThrow();
+      }
+      expect(listen).not.toHaveBeenCalled();
+    } finally { listen.mockRestore(); }
+  });
+
+  it("rejects binding failure rather than hanging or emitting an unhandled server error", async () => {
+    const blocker = createServer();
+    await new Promise<void>(resolve => blocker.listen(0, "127.0.0.1", resolve));
+    const address = blocker.address();
+    expect(address && typeof address === "object").toBeTruthy();
+    try {
+      const port = typeof address === "object" && address ? address.port : 0;
+      await expect(startAssessmentHttp({ port })).rejects.toMatchObject({ code: "EADDRINUSE" });
+    } finally { await new Promise<void>(resolve => blocker.close(() => resolve())); }
   });
 
   it("starts on a public HTTPS origin without sign-in when workflows are pinned", async () => {
