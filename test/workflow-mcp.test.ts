@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { pinsFromCatalogue } from "../src/workflow-pins.js";
 import { WorkflowCatalogue, workflowCatalogueFromEnvironment } from "../src/workflow-mcp.js";
 import { startAssessmentHttp } from "../src/assessment-http.js";
 import { baseIndexObject } from "./fixtures.js";
@@ -176,4 +177,31 @@ it("keeps workflow tools disabled when no catalogue was explicitly configured", 
   try {
     expect((await client.listTools()).tools.map(t => t.name)).not.toContain("start_wfi_workflow");
   } finally { await client.close(); await server.close(); }
+});
+
+
+it("resolves a reviewed recovery ZIP through the existing HTTP tool without fetching Canon", async () => {
+  const f = fixture("Invented procedure"), old = structuredClone(f.workflows[0]);
+  f.workflows[0].package_id = old.package_id = "wfi-module-i";
+  f.workflows[0].package_version = "new"; old.package_version = "old";
+  const release = "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/";
+  const pins = pinsFromCatalogue(f.workflows, {"module-i":release+"workflow-pilot-2026-12-07.3"},
+    pinsFromCatalogue([old], {"module-i":release+"workflow-pilot-2026-12-07.2"}));
+  let fetches = 0;
+  const server = await startAssessmentHttp({workflows:new WorkflowCatalogue(f,{pins}),
+    fetcher:async()=>{fetches++;throw new Error("No Canon retrieval during recovery lookup");}});
+  const client = new Client({name:"exact-package-lookup",version:"0.1"});
+  await client.connect(new StreamableHTTPClientTransport(new URL(server.origin+"/mcp")));
+  try {
+    expect((await client.listTools()).tools).toHaveLength(5);
+    const result = decode(await client.callTool({name:"list_wfi_workflows",arguments:{workflow_id:"module-i",package_version:"old"}}));
+    expect(result.package_download.package_version).toBe("old");
+    expect(result.package_download.url).toContain("workflow-pilot-2026-12-07.2/wfi-module-i.zip");
+    expect(result.file_pins['SKILL.md'].pinned_sha256).toBe(pins.workflows['module-i'][1].files['SKILL.md']);
+    expect(result).not.toHaveProperty('reference_selection');
+    for (const arguments_ of [{workflow_id:'module-i'},{package_version:'old'},{workflow_id:'module-i',package_version:'absent'},{workflow_id:'module-i',package_version:'old',paper:'private'}]) {
+      expect((await client.callTool({name:'list_wfi_workflows',arguments:arguments_})).isError).toBe(true);
+    }
+    expect(fetches).toBe(0);
+  } finally {await client.close();await server.close();}
 });

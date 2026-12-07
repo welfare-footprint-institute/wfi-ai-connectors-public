@@ -25,3 +25,4 @@ jobs:
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.1.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.2.json
+      - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.3.json
