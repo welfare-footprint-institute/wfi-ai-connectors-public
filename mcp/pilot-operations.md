@@ -51,7 +51,7 @@ Keep no-sign-in access and the five read-only tools. Preserve the existing publi
 
 Reference selections are process-local, bounded to 32 and idle-expiring (default eight hours). Deployment/restart loses handles; report a lost selection rather than silently selecting newer Canon for an ongoing assessment.
 
-Application audit events contain timestamp/event/tool name only; no tool arguments, paper/source/workflow text, tokens or IPs. Provider edge logging is separate and must not be described as disabled or given an unverified retention guarantee. Scientific approval and paper uploads remain false.
+Application audit events contain timestamp/event and a known tool name or protocol method name; unknown names are replaced by a fixed label. Startup also records version, public origin and capability flags. No tool arguments, paper/source/workflow text, tokens or caller IPs are logged. Provider edge logging is separate and must not be described as disabled or given an unverified retention guarantee. Scientific approval and paper uploads remain false.
 
 ## Post-deploy acceptance
 
