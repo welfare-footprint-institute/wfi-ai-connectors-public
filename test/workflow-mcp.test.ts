@@ -196,6 +196,15 @@ it("resolves a reviewed recovery ZIP through the existing HTTP tool without fetc
     expect((await client.listTools()).tools).toHaveLength(5);
     const result = decode(await client.callTool({name:"list_wfi_workflows",arguments:{workflow_id:"module-i",package_version:"old"}}));
     expect(result.package_download.package_version).toBe("old");
+    const gate = result.package_download.verification_gate;
+    expect(gate.schema_version).toBe('wfi.client-loading-gate/0.1');
+    expect(gate.inspect_in_memory).toContain('never print it or a prefix');
+    expect(gate.failure).toContain('raise/abort before any package file is written');
+    expect(gate.materialize).toContain('Never use unzip, tar, extract or extractall');
+    expect(gate.enforcement).toContain('not server enforcement');
+    expect(gate.checks_before_any_package_write.join(' ')).toContain('4194304');
+    expect(gate.checks_before_any_package_write.join(' ')).toContain('committed file_pin');
+    expect(catalogueGate(f, pins)).toEqual(gate);
     expect(result.package_download.url).toContain("workflow-pilot-2026-12-07.2/wfi-module-i.zip");
     expect(result.file_pins['SKILL.md'].pinned_sha256).toBe(pins.workflows['module-i'][1].files['SKILL.md']);
     expect(result).not.toHaveProperty('reference_selection');
@@ -205,3 +214,9 @@ it("resolves a reviewed recovery ZIP through the existing HTTP tool without fetc
     expect(fetches).toBe(0);
   } finally {await client.close();await server.close();}
 });
+
+// New assessments receive the same complete gate before any local instruction read;
+// retained-version recovery must not depend on a newer RUNTIME.md being installed.
+function catalogueGate(f: ReturnType<typeof fixture>, pins: ReturnType<typeof pinsFromCatalogue>) {
+  return new WorkflowCatalogue(f, {pins}).start('module-i').package_download!.verification_gate;
+}

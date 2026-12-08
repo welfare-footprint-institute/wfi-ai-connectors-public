@@ -98,6 +98,13 @@ class ReleaseAssetsTests(unittest.TestCase):
             result = published.verify_published(self.file,self.pins)
             self.assertTrue(result['publication_verified'])
             self.assertTrue(result['tagged_verification_source_checked'])
+        target=self.root/'verified-copy'
+        with patch.object(published,'urlopen',side_effect=fetched):
+            published.verify_published(self.file,self.pins,target)
+            self.assertEqual({p.name:p.read_bytes() for p in target.iterdir()},
+                             {p.name:p.read_bytes() for p in self.assets.iterdir()})
+            with self.assertRaisesRegex(ValueError,'new verified asset directory'):
+                published.verify_published(self.file,self.pins,target)
         def changed(url, timeout):
             return io.BytesIO(b' '+self.file.read_bytes()) if url == source else fetched(url,timeout)
         with patch.object(published,'urlopen',side_effect=changed):

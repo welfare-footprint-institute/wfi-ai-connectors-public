@@ -6,7 +6,5 @@ dist
 .env.*
 *.local
 *.log
-test
-scripts
 chatgpt-actions
 future-connectors

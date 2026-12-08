@@ -60,7 +60,22 @@ function packageDownload(pin: WorkflowPin) {
     manifest_url: pin.release.replace('/tag/', '/download/') + '/workflow-release-manifest.json',
     verification_url: 'https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/' + tag + '/releases/' + tag + '.json',
     root_directory: pin.package_id,
-    before_execution: 'Download actual ZIP bytes with the product file/code tool; do not transcribe helpers. Independently retrieve this exact tagged publication. Check the archive size/hash, exact file membership, every file size/hash and these committed file pins before extracting, importing or executing supplied code. Never use main/latest or substitute a newer package.' };
+    before_execution: 'Follow verification_gate BEFORE ANY extraction, including a temporary unzip to read instructions. Download actual ZIP/publication bytes with the product file/code tool; do not transcribe helpers or run a supplied bootstrap. Use ordinary standard-library operations and fail-closed assertions. Never use main/latest or substitute a newer package.',
+    verification_gate: {
+      schema_version: 'wfi.client-loading-gate/0.1',
+      enforcement: 'Agent instructions, not server enforcement of actions inside the AI product. Server-side committed workflow pins remain mandatory.',
+      inspect_in_memory: 'Read ZIP members without extracting or writing them. Select only this exact package_id/package_version from the independently downloaded publication; reject missing or duplicate matches. Keep the complete downloaded publication on disk, but never print it or a prefix of it into context.',
+      download_storage: 'The unopened ZIP and original publication may be saved outside the package directory. The checks below precede every write of an extracted package member.',
+      checks_before_any_package_write: [
+        'Assert publication schema, exact tag/repository URLs and package identity agree with this descriptor. Assert archive size against publication and SHA-256 against BOTH publication and this descriptor.',
+        'Assert exact member names equal package_id/filename for every public files entry and every committed file_pin, with no extras, omissions or duplicates.',
+        'Reject absolute/traversal paths, backslashes, links, directories, encrypted members and compression other than stored/deflated. Reject more than 32 files, more than 500000 bytes per file or more than 4194304 uncompressed bytes in total.',
+        'Decode every member as complete UTF-8. Assert every size and SHA-256 against the selected public files map AND the matching committed file_pin, including instructions, release.json and workflow_runtime.py.',
+      ],
+      failure: 'Any missing fact, mismatch or failed check must raise/abort before any package file is written. Printing False or MISMATCH and continuing is not verification. Do not repair, substitute or run a package-provided verifier to bootstrap trust.',
+      materialize: 'Only after ALL assertions pass, write the checked in-memory bytes to a fresh, empty, non-linked directory using exclusive file creation and refusing linked parents. Recheck every written size/hash before import. Never use unzip, tar, extract or extractall, even for preliminary instruction reading. Then call the verified runtime release check before its other helpers.',
+      context_output: 'Output only this selected workflow identity, selected publication facts/file map as needed, and a concise successful check receipt. Never print another workflow, the full publication or a fixed-length prefix. Keep internal diagnostics out of the normal user flow.',
+    } };
 }
 
 export class WorkflowCatalogue {

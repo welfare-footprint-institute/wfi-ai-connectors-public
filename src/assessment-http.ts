@@ -10,16 +10,17 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AssessmentReferenceSessions, registerAssessmentReferenceTools } from "./assessment-mcp.js";
 import { createHttpFetcher, type Fetcher } from "./fetch-canon.js";
-import { WorkflowCatalogue, registerWorkflowTools, workflowCatalogueInputFromEnvironment } from "./workflow-mcp.js";
+import { WorkflowCatalogue, registerWorkflowTools } from "./workflow-mcp.js";
 import { ConnectorAccess } from "./access-token.js";
 import { AuditLog, recordRequests } from "./audit-log.js";
 import { INFO_PAGE_HEADERS, infoPage } from "./info-page.js";
 import { committedWorkflowPins } from "./workflow-pins.js";
+import { deploymentCatalogue } from './deployment-catalogue.js';
 
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.3.1";
+export const HTTP_VERSION = "0.3.2";
 const RAILWAY_HEALTHCHECK_HOST = "healthcheck.railway.app";
 const instructions = "WFI workflow pilot, for use with fictional data only; not scientific approval. " +
   "Use start_canon_assessment once at the start of an assessment and keep its selection_id and revision. " +
@@ -30,7 +31,7 @@ const instructions = "WFI workflow pilot, for use with fictional data only; not 
   "Selections last only for this server process and are released after a long period without use; if one is lost, report it rather than silently starting again with newer references.";
 const workflowInstructions = " When WFI is invoked without a specific workflow, including a bare WFI mention, greeting or request to get started, call list_wfi_workflows FIRST. Show ALL returned workflows immediately as a numbered list with each name and short description, then ask which one the person wants. Never ask them to name a workflow before showing the choices, omit choices, or default to Module I. Wait for their choice before calling start_wfi_workflow or selecting Canon. " +
   "If they name a workflow, start that one; if they ask to reopen a saved assessment, keep its saved identity and provenance and ask for the file only if it isn't attached. " +
-  "For a new assessment, start_wfi_workflow returns the file manifest and already selects Canon, so no separate selection is needed; then read the workflow's instructions with read_wfi_workflow_file. " +
+  "For a new assessment, start_wfi_workflow returns the file manifest and already selects Canon, so no separate selection is needed. Follow package_download.verification_gate before ANY extraction, then read the checked local workflow files. read_wfi_workflow_file is an explicit fallback, not the default loading route. " +
   "No module ZIP or project setup is required. Workflow code files are pinned to a reviewed release: check a file's SHA-256 against pinned_sha256 before running it. " +
   "The person's own instructions take precedence over these suggestions.";
 
@@ -132,7 +133,7 @@ async function main() {
   const env = process.env;
   const publicOrigin = env.WFI_PUBLIC_ORIGIN ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : undefined);
   const access = ConnectorAccess.fromEnvironment(env);
-  const catalogue = workflowCatalogueInputFromEnvironment(env);
+  const catalogue = deploymentCatalogue(env);
   const pins = committedWorkflowPins();
   if (Object.keys(pins.workflows).length && catalogue === undefined) {
     throw new Error("Pinned workflow catalogue is required; no reference-only substitute");

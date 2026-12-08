@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Bake the reviewed public release into the image; no operator catalogue variable."""
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('published', HERE/'verify-published-releases.py')
+published = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(published)
+
+
+def build(manifest, pins, output):
+    output = Path(output)
+    if output.exists() or output.is_symlink():
+        raise ValueError('Use a new baked catalogue path')
+    with tempfile.TemporaryDirectory() as temp:
+        assets = Path(temp)/'verified'
+        # Fetches every ZIP/skill alias, full tagged publication and checksums;
+        # verifies complete membership/bytes against the committed manifest/pins.
+        published.verify_published(manifest, pins, assets)
+        workflows = []
+        for w in json.loads(Path(manifest).read_text())['workflows']:
+            item = {k:w[k] for k in ('id','name','description','package_id','package_version','archive_sha256')}
+            with zipfile.ZipFile(assets/w['archive_name']) as z:
+                item['files'] = {name:{**identity,'text':z.read(w['package_id']+'/'+name).decode('utf-8')}
+                                 for name,identity in w['files'].items()}
+            workflows.append(item)
+        data = (json.dumps({'schema_version':'wfi.workflow-catalogue/0.1','workflows':workflows},
+                           ensure_ascii=False,sort_keys=True)+'\n').encode()
+        if len(data)>6*1024*1024:
+            raise ValueError('Baked catalogue too large')
+        output.parent.mkdir(parents=True,exist_ok=True)
+        with output.open('xb') as f:
+            f.write(data)
+    return {'workflow_count':len(workflows),'bytes':len(data),'scientific_approval':False}
+
+
+if __name__ == '__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--manifest',type=Path,required=True)
+    p.add_argument('--pins',type=Path,default=Path('src/workflow-pins.json'))
+    p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args()
+    print(json.dumps(build(a.manifest,a.pins,a.output)))
