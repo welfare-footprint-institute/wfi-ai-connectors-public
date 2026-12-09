@@ -27,12 +27,12 @@ const pinSchema = z.object({
   files: z.record(workflowFileName, hash),
 }).strict();
 
-/** Each workflow may list up to four accepted releases, so a new release can be
+/** Each workflow may list up to five accepted releases, so a new release can be
  * pinned (and deployed) before the Railway catalogue switches to it. */
 export const workflowPinsSchema = z.object({
   schema_version: z.literal("wfi.workflow-pins/0.1"),
   note: z.string().max(1000).optional(),
-  workflows: z.record(workflowId, z.array(pinSchema).min(1).max(4)),
+  workflows: z.record(workflowId, z.array(pinSchema).min(1).max(5)),
 }).strict().superRefine((pins, ctx) => {
   for (const [id, releases] of Object.entries(pins.workflows)) {
     if (new Set(releases.map(r => r.package_version)).size !== releases.length) {
@@ -90,7 +90,7 @@ export function assertCatalogueMatchesPins(workflows: readonly CatalogueWorkflow
 }
 
 /** Builds pins from a staged catalogue (used by scripts/workflow-pins.ts). With
- * `keep`, releases already pinned for other versions stay accepted (newest first, max 4). */
+ * `keep`, releases already pinned for other versions stay accepted (newest first, max 5; overflow fails without dropping history). */
 export function pinsFromCatalogue(workflows: readonly CatalogueWorkflow[], releases: Record<string, string>, keep?: WorkflowPins): WorkflowPins {
   const missing = workflows.filter(w => !releases[w.id]).map(w => w.id);
   if (missing.length) throw new Error(`Missing --release for: ${missing.join(", ")}`);
@@ -100,7 +100,7 @@ export function pinsFromCatalogue(workflows: readonly CatalogueWorkflow[], relea
       package_id: w.package_id, package_version: w.package_version, release: releases[w.id],
       archive_sha256: w.archive_sha256,
       files: Object.fromEntries(Object.entries(w.files).sort(([a], [b]) => a.localeCompare(b)).map(([name, f]) => [name, f.sha256])) };
-    result[w.id] = [pin, ...(result[w.id] ?? []).filter(r => r.package_version !== w.package_version)].slice(0, 4);
+    result[w.id] = [pin, ...(result[w.id] ?? []).filter(r => r.package_version !== w.package_version)];
   }
   return workflowPinsSchema.parse({ schema_version: "wfi.workflow-pins/0.1",
     note: keep?.note ?? "Release pins for every workflow file the connector may serve. Merge only through a reviewed PR.",

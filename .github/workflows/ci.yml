@@ -26,6 +26,8 @@ jobs:
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.2.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.3.json
+      # Prepared next release: offline pin check only until reviewed publication.
+      - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-09.1.json
       # Required check; never skipped by path filters or cancelled concurrency.
       - run: python3 scripts/verify-published-releases.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json --manifest releases/workflow-pilot-2026-12-07.1.json --manifest releases/workflow-pilot-2026-12-07.2.json --manifest releases/workflow-pilot-2026-12-07.3.json
       - run: python3 scripts/build-pilot-catalogue.py --manifest releases/workflow-pilot-2026-12-07.3.json --output /tmp/catalogue.json
@@ -48,6 +50,6 @@ jobs:
               checkers++;
             }
           }
-          assert.equal(checkers,36);
+          assert.equal(checkers,45);
           assert.throws(()=>deploymentCatalogue({...process.env,WFI_WORKFLOW_CATALOGUE_GZIP_BASE64:"blocked-canary"}));
-          console.log("Production image: nine workflows, 36 exact checkers, overrides rejected");'
+          console.log("Production image: nine workflows, 45 exact checkers, overrides rejected");'

@@ -4,6 +4,8 @@ Updated 8 December 2026. **Current live:** WFI-owned Railway Pro project, HTTP 0
 
 ## Ownership and endpoints
 
+Prepared 9 December: `releases/workflow-pilot-2026-12-09.1.json` and the fifth pin per workflow describe the distribution-metadata correction. Only Module I and AffectMap gain public-pilot distribution permission; scientific approval remains false. All nine archives change because their shared helper/publication identity changes. The current image deliberately still fetches `.3`: do not point builds at the new manifest before its exact reviewed assets are published and verified. All four prior releases/checkers remain accepted; retention overflow now fails instead of silently evicting an older release. Publication requires a reviewed main merge, then an immutable tag and the exact ZIP/alias/manifest/checksum assets, followed by a separately reviewed activation/default-catalogue change. No new assets are published by this PR.
+
 | Item | Observed value |
 |---|---|
 | Railway workspace | Welfare Footprint Institute — Pro |
@@ -56,7 +58,7 @@ Application audit events contain timestamp/event and a known tool name or protoc
 ## Post-deploy acceptance
 
 - Health shows HTTP 0.3.2, pinned workflows, no authentication, no paper upload/scientific approval.
-- Five tools; nine-choice menu; all nine unchanged ZIP/file identities; all four retained exact-version checker lookups; no Canon request during recovery lookup.
+- Five tools; nine-choice menu; all nine unchanged default ZIP/file identities; every retained exact-version checker lookup (five per tool after the prepared metadata correction); no Canon request during recovery lookup.
 - A changed/missing baked workflow file or runtime catalogue override fails startup.
 - Native fresh Module I start/recovery sees the early gate and performs all checks before first extraction/write; only selected publication facts enter context.
 - Website updated Claude Free outcome is visible, all 18 download aliases/setup files match the retained release, hidden paths return 404.
