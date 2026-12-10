@@ -10,7 +10,7 @@ export interface ReadinessWorkflow {
 export interface ReadinessManifest { release_url: string; workflows: ReadinessWorkflow[] }
 
 export async function checkConnector(opts: {
-  origin: string; active: ReadinessManifest; retained?: ReadinessManifest[];
+  origin: string; active: ReadinessManifest | ReadinessManifest[]; retained?: ReadinessManifest[];
   expectedVersion?: string;
 }) {
   const url = new URL(opts.origin);
@@ -18,7 +18,8 @@ export async function checkConnector(opts: {
       !(url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1'))) {
     throw new Error('Use an exact HTTPS origin or loopback, without credentials or query');
   }
-  const ids = opts.active.workflows.map(w => w.id);
+  const active = Array.isArray(opts.active) ? opts.active : [opts.active];
+  const ids = active.flatMap(m => m.workflows.map(w => w.id));
   if (!ids.length || ids.length > 32 || new Set(ids).size !== ids.length ||
       ids.some(id => !/^[a-z][a-z0-9-]{0,79}$/.test(id))) throw new Error('Invalid expected workflow inventory');
   const checks: Array<{check: string; passed: boolean}> = [];
@@ -43,14 +44,14 @@ export async function checkConnector(opts: {
     const menu = await call({});
     check('complete workflow menu', Array.isArray(menu.workflows) &&
       JSON.stringify(menu.workflows.map((w: {id: string}) => w.id).sort()) === JSON.stringify([...ids].sort()));
-    for (const w of opts.active.workflows) {
+    for (const manifest of active) for (const w of manifest.workflows) {
       const item = menu.workflows?.find((x: {id: string}) => x.id === w.id);
       check('active identity:' + w.id, item?.package_version === w.package_version && item?.package_id === w.package_id &&
-        item?.archive_sha256 === w.archive_sha256 && item?.release === opts.active.release_url);
+        item?.archive_sha256 === w.archive_sha256 && item?.release === manifest.release_url);
     }
     let checkerCount = 0;
     const seen = new Set<string>();
-    for (const manifest of [opts.active, ...(opts.retained ?? [])]) {
+    for (const manifest of [...active, ...(opts.retained ?? [])]) {
       for (const w of manifest.workflows) {
         const key = w.id + ':' + w.package_version;
         if (seen.has(key)) continue;
