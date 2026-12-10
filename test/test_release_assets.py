@@ -25,6 +25,22 @@ sha = lambda raw: hashlib.sha256(raw).hexdigest()
 
 
 class ReleaseAssetsTests(unittest.TestCase):
+    def test_owner_v32_preparation_keeps_all_nine_tool_pins_and_replaces_only_unissued_neuro_checker(self):
+        repo=Path(__file__).resolve().parents[1]
+        old=json.loads((repo/'releases/workflow-pilot-2026-12-10.1.pins.json').read_text())
+        new=repo/'releases/workflow-pilot-2026-12-10.2.pins.json'
+        pins=json.loads(new.read_text())
+        for tool,records in old['workflows'].items():
+            if tool!='neurophilosopher':self.assertEqual(pins['workflows'][tool],records)
+        self.assertEqual(len(pins['workflows']['neurophilosopher']),1)
+        self.assertEqual(pins['workflows']['neurophilosopher'][0]['package_version'],'wfi-neurophilosopher/0.1.1-pilot.1')
+        manifest=repo/'releases/workflow-pilot-2026-12-10.2.json'
+        checker.verify(manifest,new)
+        workflow=json.loads(manifest.read_text())['workflows'][0]
+        raw_source=workflow['files']['ORIGINAL_INSTRUCTIONS_V32.md']
+        self.assertEqual(raw_source,{'bytes':4949,'sha256':'986a7b1827bd9e14d9495b93bcbe21cdd358b8a290835a9f4f828c705aa5c4ff'})
+        self.assertNotEqual(workflow['archive_sha256'],old['workflows']['neurophilosopher'][0]['archive_sha256'])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
