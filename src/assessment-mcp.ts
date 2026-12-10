@@ -34,6 +34,7 @@ export class AssessmentReferenceSessions {
     preparedSourceSections: Map<string, number>; lastUsed: number; bytes: number;
   }>();
   private cachedBytes = 0;
+  private starting = 0;
   private readonly sectionBytes: number;
   private readonly maxSelections: number;
   private readonly idleMs: number;
@@ -66,23 +67,29 @@ export class AssessmentReferenceSessions {
 
   async start() {
     this.releaseIdle();
-    if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
-    const references = await startCanonAssessment(this.opts);
-    const id = randomUUID();
-    const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
-    // Check after the final await so concurrent starts cannot pass admission
-    // together. No asynchronous work may separate this check and insertion.
-    this.releaseIdle();
-    if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
-    this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
-      preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0 });
-    return {
-      selection_id: id, ...references.selection(), entries,
-      catalogue: { schema_version, index_id, title, description, access_policy, bundles },
-      catalogue_note: "Validated AI-accessible index view; hidden entries are filtered from bundles. The index digest identifies the original received index text, not this JSON view. Indexed grouping is not proof of complete scientific dependencies.",
-      selection_lifetime: `this server process, released after ${Math.round(this.idleMs / 3600000 * 10) / 10} hours without use; no silent recovery or reference reselection`,
-      scientific_approval: "not_established",
-    };
+    if (this.selected.size + this.starting >= this.maxSelections) {
+      throw new Error("Selection capacity reached; no existing selection replaced");
+    }
+    // Reserve before the first fetch: rejected concurrent requests must not
+    // consume upstream quota. Every failed attempt releases its reservation.
+    this.starting++;
+    try {
+      const references = await startCanonAssessment(this.opts);
+      const id = randomUUID();
+      const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
+      this.releaseIdle();
+      this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
+        preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0 });
+      return {
+        selection_id: id, ...references.selection(), entries,
+        catalogue: { schema_version, index_id, title, description, access_policy, bundles },
+        catalogue_note: "Validated AI-accessible index view; hidden entries are filtered from bundles. The index digest identifies the original received index text, not this JSON view. Indexed grouping is not proof of complete scientific dependencies.",
+        selection_lifetime: `this server process, released after ${Math.round(this.idleMs / 3600000 * 10) / 10} hours without use; no silent recovery or reference reselection`,
+        scientific_approval: "not_established",
+      };
+    } finally {
+      this.starting--;
+    }
   }
 
   async read(input: { selection_id: string; entry_id: string; first_section: number; section_count: number }) {
@@ -94,8 +101,6 @@ export class AssessmentReferenceSessions {
       throw new Error("Invalid section range; at most three sections per call");
     }
     if (!state.allowedIds.has(input.entry_id)) throw new Error("Unknown canon entry; no content substituted");
-    // Invalid requests must not keep an abandoned selection alive.
-    state.lastUsed = this.now();
     let source = state.sources.get(input.entry_id);
     if (!source) {
       source = state.references.read(input.entry_id).then(({ content, ...metadata }) => {
@@ -114,6 +119,8 @@ export class AssessmentReferenceSessions {
     }
     const { metadata, parts } = await source;
     if (input.first_section > parts.length) throw new Error("Missing section; no content substituted");
+    // Failed fetches and out-of-range reads must not refresh idle lifetime.
+    state.lastUsed = this.now();
     const end = Math.min(parts.length, input.first_section + input.section_count - 1);
     const next = end < parts.length ? end + 1 : null;
     return {
