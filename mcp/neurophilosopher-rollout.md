@@ -1,5 +1,7 @@
 # Neurophilosopher — prepared owner-v32 public pilot
 
+**11 December activation follow-through:** #11–#14 are merged into main and both reviewed asset sets are now published and verified. The preparation account below is historical; see [the connector-only activation record](neurophilosopher-activation-2026-12-11.md) for active pins, deployment and acceptance status. Website changes remain excluded.
+
 WFI supplied the exact original version-32 instructions and confirmed there are no Knowledge files. The operator authorised migration of that existing published workflow without requiring a new scientific clearance as a launch prerequisite. The scientific source text is preserved, with platform introduction/feedback adaptations and the owner-confirmed Panksepp spelling correction. Its robustness claim remains identified as a claim pending review; distribution is not scientific approval.
 
 This change prepares `workflow-pilot-2026-12-10.2` with **one** additional package, `wfi-neurophilosopher/0.1.1-pilot.1`. Its manifest and complete proposed ten-tool pin list are in `releases/workflow-pilot-2026-12-10.2.json` and `.pins.json`. Every instruction/helper and the exact archival text are pinned. The archival file uses a `.md` name within the existing transport allowlist; the original UTF-8 bytes are unchanged.

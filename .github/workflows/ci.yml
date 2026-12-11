@@ -26,13 +26,13 @@ jobs:
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.2.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-07.3.json
-      # Prepared next release: offline pin check only until reviewed publication.
+      # Historical reconstruction stays offline-only; source-backed and clearance releases are published below.
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-09.1.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-10.1.json --pins releases/workflow-pilot-2026-12-10.1.pins.json
       - run: python3 scripts/verify-pilot-release.py --manifest releases/workflow-pilot-2026-12-10.2.json --pins releases/workflow-pilot-2026-12-10.2.pins.json
       # Required check; never skipped by path filters or cancelled concurrency.
-      - run: python3 scripts/verify-published-releases.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json --manifest releases/workflow-pilot-2026-12-07.1.json --manifest releases/workflow-pilot-2026-12-07.2.json --manifest releases/workflow-pilot-2026-12-07.3.json
-      - run: python3 scripts/build-pilot-catalogue.py --manifest releases/workflow-pilot-2026-12-07.3.json --output /tmp/catalogue.json
+      - run: python3 scripts/verify-published-releases.py --manifest releases/workflow-pilot-baseline-2026-12-04.1.json --manifest releases/workflow-pilot-2026-12-07.1.json --manifest releases/workflow-pilot-2026-12-07.2.json --manifest releases/workflow-pilot-2026-12-07.3.json --manifest releases/workflow-pilot-2026-12-09.1.json --manifest releases/workflow-pilot-2026-12-10.2.json
+      - run: python3 scripts/build-pilot-catalogue.py --manifest releases/workflow-pilot-2026-12-07.3.json --manifest releases/workflow-pilot-2026-12-10.2.json --output /tmp/catalogue.json
       - run: docker build --tag wfi-connector-check .
       - name: Check production image catalogue and all retained checkers
         run: |
@@ -43,7 +43,7 @@ jobs:
           import {committedWorkflowPins} from "./dist/workflow-pins.js";
           const pins=committedWorkflowPins();
           const catalogue=new WorkflowCatalogue(deploymentCatalogue(process.env),{pins});
-          assert.equal(catalogue.list().workflows.length,9);
+          assert.equal(catalogue.list().workflows.length,10);
           let checkers=0;
           for(const [id,releases] of Object.entries(pins.workflows)) {
             assert.equal(catalogue.start(id).package_download.verification_gate.schema_version,"wfi.client-loading-gate/0.1");
@@ -52,6 +52,6 @@ jobs:
               checkers++;
             }
           }
-          assert.equal(checkers,45);
+          assert.equal(checkers,46);
           assert.throws(()=>deploymentCatalogue({...process.env,WFI_WORKFLOW_CATALOGUE_GZIP_BASE64:"blocked-canary"}));
-          console.log("Production image: nine workflows, 45 exact checkers, overrides rejected");'
+          console.log("Production image: ten workflows, 46 exact checkers, overrides rejected");'
