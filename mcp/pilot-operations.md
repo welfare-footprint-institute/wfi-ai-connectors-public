@@ -1,156 +1,62 @@
-# WFI workflows connector — proposed Railway operations
+# WFI workflows pilot operations
 
-**Not the current deployment configuration.** This is the supplied Railway
-reference runbook, retained for context. Hosting is undecided; Google Cloud is
-proposed. The actual prepared releases, review/publication order, compatibility
-and remaining owner actions are in [release review](release-review.md). URLs
-below are proposed, not live or verified. Do not copy its retention/DNS claims
-into an operational handoff without checking the selected provider.
+Updated 8 December 2026. **Current live:** WFI-owned Railway Pro project, HTTP 0.3.1, published `.3` packages. **Prepared change:** HTTP 0.3.2, complete early client-loading gate and a build-verified catalogue. The change is not live until review, merge, Railway source connection and post-deploy checks are complete.
 
+## Ownership and endpoints
 
-The connector serves WFI's published workflow instructions and the public Canon.
-No sign-in is needed. The controls that matter are that a deploy or a variable edit
-cannot silently change what Claude reads or runs, and that only reviewed code is
-deployed. This page is the operator runbook. Never paste secrets into chat, issues,
-PRs or this repository.
-
-| | |
+| Item | Observed value |
 |---|---|
-| Information page | `https://mcp.welfarefootprint.org/` |
-| Connector URL (what WFI owners add in Claude) | `https://mcp.welfarefootprint.org/mcp` |
-| Source | `welfare-footprint-institute/wfi-ai-connectors-public`, branch `main` |
+| Railway workspace | Welfare Footprint Institute — Pro |
+| Project | `wfi-reference-access-pilot` (`b17069d5-e9e8-49b7-a8b3-1c9e293ee671`) |
+| Connector | `https://module-i-reference-pilot-production.up.railway.app/mcp` |
+| Separate setup website | `https://reference-test-production.up.railway.app/` |
+| Connector source | `welfare-footprint-institute/wfi-ai-connectors-public`, `main` |
+| Website source | Private `welfare-footprint-institute/wfi-custom-gpt-workbench`, `main` |
+| Observed workspace Admins | Wladimir J. Alonso; Moritz Bormann |
 
-The information page and the connector are served by the same service on the same
-host. Once `WFI_PUBLIC_ORIGIN` is set, requests to the old `*.up.railway.app` host
-get 403.
+Both Admins can deploy and edit variables; no other direct project members were listed at the transfer. Other account integrations/credentials are not exhaustively audited. Former personal-account project access is denied. The temporary production token was revoked and its local file deleted. No persistent CLI deployment token is required by the selected GitHub integration.
 
-## 1. Railway variables
+The older synthetic reference diagnostic remains in the project; do not modify it as part of these two service changes. Domain branding/DNS is deferred; preserve both URLs.
 
-| Variable | Value | Notes |
-|---|---|---|
-| `WFI_PUBLIC_ORIGIN` | `https://mcp.welfarefootprint.org` | Set once the custom domain is verified. |
-| `WFI_WORKFLOW_CATALOGUE_GZIP_BASE64` (+ `_2` … `_8`) | the staged catalogue | Must match `src/workflow-pins.json` (section 4). |
-| `WFI_CONNECTOR_TOKENS` | optional: one or two tokens, comma-separated | Secret: seal it. See section 5. |
-| `WFI_SELECTION_IDLE_HOURS` | optional, default 8 | Reference selections unused this long are released. |
+## Reviewed deployment path
 
-## 2. Custom domain and DNS
+1. Repository administrators enforce protected `main`: PR, one approving review from another GitHub user, latest-push approval, required successful check, no force push/deletion or bypass. The connector already has an active ruleset requiring `test` and protects all tags against update/deletion. The private website repository still needs its `pilot-site` required-check ruleset. An agent review does not satisfy GitHub's separate required-user approval.
+2. Make only the two named repositories available to the Railway GitHub App. The WFI account's Connect Repo picker currently offers Configure GitHub App/no repositories; this prerequisite is not yet resolved.
+3. Connect each existing service to its repository's **main**, root `/`, default root `Dockerfile`. Enable **Wait for CI**; disable PR environments and branch deployments for these production services. Keep existing service IDs/domains. Do not select an unmerged feature branch to deploy a fix.
+4. Require the complete CI workflow on every main push, without cancellation/path-filter exceptions. Both source images perform mandatory build verification too. Railway Wait for CI alone is not universal enforcement: skipped/neutral checks and some cancelled runs do not block it. See [Railway's documented behavior](https://docs.railway.com/deployments/github-autodeploys).
+5. Connector healthcheck `/healthz`; website `/`; port 8080. Remove custom build/start overrides and any `WFI_WORKFLOW_CATALOGUE*` variables before switching the connector. Do not introduce a deployment key or enable skipped-build behavior as an alternative to checks.
+6. Record the deployed GitHub commit, successful checks, image/deployment IDs and endpoint tests before declaring promotion complete. A failed build/start must leave the preceding healthy deployment in service.
 
-1. Railway → the service → Settings → Networking → **Custom Domain** →
-   `mcp.welfarefootprint.org` (target port 8080).
-2. Railway then shows two records for this domain. Add both, exactly as shown, at the
-   DNS host for welfarefootprint.org:
-   - **CNAME** `mcp` → the target Railway shows (of the form `<random>.up.railway.app`).
-   - **TXT** at the name Railway shows, with the value Railway shows (ownership check).
-     Railway does not verify the domain with the CNAME alone.
-3. If the DNS host is Cloudflare, use DNS-only (grey cloud), or SSL/TLS **Full**
-   (not Full (strict)).
-4. When Railway shows the domain as verified and has issued the certificate, set
-   `WFI_PUBLIC_ORIGIN` and redeploy.
+Railway's UI says Config as Code is deprecated and services that never used it cannot newly opt in. These builds therefore use root Dockerfiles and explicit Railway service settings, not a new `railway.json` dependency.
 
-This is separate from the `anthropic-domain-verification-…` TXT record at the root
-of welfarefootprint.org, which is for Claude's own domain verification.
+Repository rules govern source merges; Railway Admins remain trusted and can change source/configuration or replace an image. This Pro-workspace setup is not a claim that Admin bypass is technically impossible. Do not remove trusted owner access or purchase Enterprise controls as part of this change.
 
-## 3. Deploys and who controls them
+## Build and runtime controls
 
-Two things can change what members get: a code deploy and an edit to the Railway
-variables (the workflow catalogue lives there). Both need named, minimal access.
+The connector Docker build runs typecheck, all tests and publication tests, downloads the exact `.3` public release through `scripts/build-pilot-catalogue.py`, and verifies public assets against committed manifests/pins. It writes the resulting data to the static `deployment-catalogue.json` module before compilation. The repository placeholder is `null`; production refuses a null/missing build asset. The resulting image rejects runtime catalogue variables instead of allowing an older pinned release to be selected by a variable edit. No server tool gains filesystem or shell access.
 
-- **GitHub (repository admin):** protect `main` with a ruleset: require a pull
-  request with at least one approving review, require the `ci / test` status check,
-  block force pushes and deletion, and do not allow bypass. Protect `v*` tags.
-- **Railway (project admin):** source = this repository; trigger branch = `main`;
-  enable **Wait for CI** (holds each deploy until `.github/workflows/ci.yml`
-  passes); no PR environments for this service. Stop CLI uploads (`railway up`) by
-  removing project tokens and access that existed only for them. Railway's GitHub
-  autodeploy works per branch and has no tag-only trigger, so protected `main` is
-  the release gate. Tag each deployed commit `vX.Y.Z`.
-- **Build:** the root `Dockerfile` compiles from source, including
-  `src/workflow-pins.json`. Nothing is uploaded from a laptop.
+CI also checks every retained public release and builds the source image. All four existing release/checker sets remain accepted (baseline, `.1`, `.2`, `.3`); none is removed or relabelled. Package bytes, scientific sources and live-Canon policy are unchanged.
 
-Record, for each Railway service involved (the connector and, if separate, the
-information or setup page), who owns the project and who can deploy or edit
-variables:
+The website source build downloads only release-locked public ZIPs, verifies manifest/archive fingerprints and skill aliases, and retains the matching setup texts. Its Docker context has an explicit public-input allowlist with a real Docker negative-canary audit. Its final image contains only the staged public site, packages and synthetic diagnostics: no private GPT source trees, Canon repositories, assessments, Git history or credentials.
 
-| Service | Railway workspace / owner | People who can deploy | People who can edit variables |
-|---|---|---|---|
-| Connector | | | |
-| Info / setup page (if separate) | | | |
+## Client loading
 
-If the project is not in a WFI-owned Railway workspace, transfer it there and give
-operators the narrowest role that lets them deploy and read logs.
+The same `package_download.verification_gate` is supplied for new assessments and exact-version recovery **before** a client needs to read local RUNTIME.md. It requires in-memory inspection and all archive/member/file-pin assertions before any package write, no preliminary unzip, a checked exclusive install before import, and selected-workflow facts only in model context. It supplies instructions, not an executable bootstrap that verifies itself.
 
-## 4. Workflow pins (changing workflow files)
+Server startup enforces compiled workflow pins. The client gate is model guidance, not server enforcement inside Claude/ChatGPT. A descriptor delivery test cannot prove a client obeyed it; inspect a fresh native loading trace after deployment before claiming strict loading compliance. Earlier `.3` Module I saving/recovery acceptance remains version-bound and retains its procedure deviations.
 
-Every workflow file the connector serves, instructions and code alike, must match a
-hash in `src/workflow-pins.json`. Text is pinned too, because instruction text can
-tell Claude to write and run code. The pins file is compiled into the build, so
-changing what Claude reads or runs needs a reviewed PR. An edit to the Railway
-catalogue alone cannot do it: the server refuses to start.
+## Runtime settings, availability and logs
 
-To publish a new workflow release:
+Keep no-sign-in access and the five read-only tools. Preserve the existing public origin or use Railway's public domain. Optional `WFI_CONNECTOR_TOKENS` can restrict MCP only if separately approved; none is enabled for this public pilot. Never print tokens or variable values in diagnostics.
 
-1. Tag the package release in its own repository and note the tag URL.
-2. Generate pins that accept both the current and the new release:
-   ```
-   npm run pins -- --catalogue new-catalogue.json \
-     --release module-i=<tag URL> --keep src/workflow-pins.json > pins.tmp && mv pins.tmp src/workflow-pins.json
-   ```
-   Write to a temporary file first: redirecting straight onto `src/workflow-pins.json`
-   would empty it before it is read. Each workflow keeps at most four accepted releases.
-3. Open a PR. Reviewers compare the hashes with the tagged release. Merge; Railway deploys.
-4. Switch the Railway catalogue variable to the new catalogue (this redeploys).
-5. Later, a PR removes the old release from the pins.
+Reference selections are process-local, bounded to 32 and idle-expiring (default eight hours). Deployment/restart loses handles; report a lost selection rather than silently selecting newer Canon for an ongoing assessment.
 
-**Historical reference-branch setup (superseded):** the supplied branch started with empty pins.
-The current branch already contains both prepared release sets; follow [the release
-handoff](release-review.md) rather than the old first-deployment steps below. Before
-merging, generate pins from the catalogue currently staged in Railway (step 2
-without `--keep`), with one `--release` per workflow, and commit them in the same
-PR. Otherwise the server will not start while a catalogue is configured.
+Application audit events contain timestamp/event and a known tool name or protocol method name; unknown names are replaced by a fixed label. Startup also records version, public origin and capability flags. No tool arguments, paper/source/workflow text, tokens or caller IPs are logged. Provider edge logging is separate and must not be described as disabled or given an unverified retention guarantee. Scientific approval and paper uploads remain false.
 
-Read responses carry `executable`, `pinned_sha256` and `release`, and the server
-tells Claude to run a code file only if its SHA-256 equals `pinned_sha256`. The
-packages' `RUNTIME.md` should say the same. That check is a second layer: the
-enforced control is the server-side match against reviewed pins, because
-`RUNTIME.md` itself is served by the connector.
+## Post-deploy acceptance
 
-## 5. Optional access token
-
-The connector is public by design. If it attracts abuse, set `WFI_CONNECTOR_TOKENS`
-to a token generated with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
-A WFI owner then enters the header `Authorization: Bearer <token>` when adding the
-connector in Claude. Without it, `/mcp` answers 401. The information page stays public.
-
-- Rotate without downtime: set `<old>,<new>`, update the header in Claude, then set `<new>`.
-- The server keeps only SHA-256 digests in memory, compares in constant time and
-  never logs or echoes the token.
-
-## 6. Reference selections
-
-Each `start_canon_assessment` or `start_wfi_workflow` call creates a selection;
-the server holds at most 32. Selections unused for `WFI_SELECTION_IDLE_HOURS`
-(default 8) are released when room is needed, and a released selection fails
-visibly (`Unknown or lost selection`). Active selections are never released. Without
-a token, anyone can still fill the free slots for that period. The token is the
-control against deliberate exhaustion.
-
-## 7. Logging
-
-The service writes one JSON line per event to stdout: `ts`, `event` (`tool_call`,
-`rpc` or `access_denied`) and, for tool calls, the tool name. Nothing else: no
-arguments, prompts, paper or workflow text, error text, tokens or IP addresses.
-
-Railway's edge separately records, for every request, the time, path, method, status,
-IP address and user agent. This cannot be turned off. Retention follows the Railway
-plan (Hobby 7 days, Pro 30 days of viewing). A Railway staff answer says logs are
-stored for 90 days regardless of plan.
-
-## 8. Acceptance check after deploy
-
-1. `curl -s https://mcp.welfarefootprint.org/healthz` → `stage: "pilot"`, `workflows_pinned: true`.
-2. Open `https://mcp.welfarefootprint.org/` → the pilot / fictional-data notice and the connector URL.
-3. A WFI owner adds the connector in Claude (Organization settings → Connectors → Add → Custom → Web,
-   URL `…/mcp`; the header only if a token is set). The five tools appear and a workflow starts.
-4. Edit one character of a workflow file in a copy of the catalogue and start the server
-   locally with it: startup fails, naming that file.
-5. Railway logs show `tool_call` lines with the tool name only.
+- Health shows HTTP 0.3.2, pinned workflows, no authentication, no paper upload/scientific approval.
+- Five tools; nine-choice menu; all nine unchanged ZIP/file identities; all four retained exact-version checker lookups; no Canon request during recovery lookup.
+- A changed/missing baked workflow file or runtime catalogue override fails startup.
+- Native fresh Module I start/recovery sees the early gate and performs all checks before first extraction/write; only selected publication facts enter context.
+- Website updated Claude Free outcome is visible, all 18 download aliases/setup files match the retained release, hidden paths return 404.

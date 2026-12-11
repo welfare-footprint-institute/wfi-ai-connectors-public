@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import shutil
 from urllib.request import urlopen
 
 HERE = Path(__file__).resolve().parent
@@ -13,7 +14,7 @@ checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
 
-def verify_published(manifest_path, pins_path):
+def verify_published(manifest_path, pins_path, assets_out=None):
     manifest_path = Path(manifest_path)
     checker.verify(manifest_path, pins_path)
     manifest = json.loads(manifest_path.read_text())
@@ -44,6 +45,11 @@ def verify_published(manifest_path, pins_path):
         result = checker.verify(manifest_path, pins_path, folder)
         result['publication_verified'] = True
         result['tagged_verification_source_checked'] = bool(manifest.get('verification_url'))
+        if assets_out is not None:
+            target = Path(assets_out)
+            if target.exists() or target.is_symlink():
+                raise ValueError('Use a new verified asset directory')
+            shutil.copytree(folder, target)
         return result
 
 

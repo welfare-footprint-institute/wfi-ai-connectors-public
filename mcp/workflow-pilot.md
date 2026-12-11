@@ -18,22 +18,7 @@ needs native testing. After deploying metadata changes, refresh the existing
 ChatGPT connection and start a fresh chat; cached descriptors can retain the old
 guidance. See [OpenAI's connection testing guide](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata).
 
-The operator supplies a deliberately staged catalogue via
-`WFI_WORKFLOW_CATALOGUE_GZIP_BASE64`: gzip-compressed, base64 JSON using
-`wfi.workflow-catalogue/0.1`. It contains declared workflow metadata and
-UTF-8 files with byte counts and SHA-256 digests. Relative keys such as
-`knowledge/step_01.md` preserve package structure; absolute, dotted and empty
-path segments are rejected, and keys never become server filesystem reads.
-For a portfolio, split the encoded value into contiguous environment variables:
-the original name, then `_2` through `_8`. Each is bounded to 100,000 characters
-(staging uses 60,000); this avoids the operating system's single-variable size
-limit. The configuration is limited to 6 MiB decompressed JSON, 32 workflows, 32 files
-per workflow and 4 MiB total text. The server validates content identities at
-startup; it never discovers filesystem paths, follows package links or runs
-these scripts. With committed workflow pins, an absent catalogue stops the
-hosted entrypoint; it does not fall back to reference-only tools. Local
-reference-only library/test use remains possible. Malformed configuration stops
-startup; it does not silently serve other files.
+Production source builds now bake the current catalogue from the exact published `.3` release and committed pins before compilation; runtime catalogue-variable overrides are rejected. The static repository placeholder is null and cannot run in production. Non-production local/test callers retain the bounded legacy variable loader (contiguous gzip/base64 parts, at most eight parts and 6 MiB JSON). Workflow keys remain logical package names, never server filesystem paths. See [operations](pilot-operations.md) for prepared-versus-live deployment status.
 
 **Every configured workflow file is public** (or limited by the optional
 connector token). Stage only material authorized for that exposure. Every file
@@ -73,6 +58,6 @@ upgrade is part of this test strategy.
 
 ## Verified package downloads
 
-A pinned `start_wfi_workflow` response includes `package_download`: the exact WFI GitHub release ZIP URL, archive SHA-256, independent tagged publication URLs and package root. The descriptor comes from committed release pins, never deployment variables or caller URLs. Use ordinary code/file HTTPS to retrieve real bytes and verify the archive, exact safe membership, every file's size/hash and committed file pins before extracting or executing supplied code. Read the verified package's RUNTIME.md. Missing publication, a mismatch or blocked network stops supplied-code execution; offer the same verified ZIP upload/individual setup instead of automatically transcribing helpers through model text.
+A pinned `start_wfi_workflow` response includes `package_download`: the exact WFI GitHub release ZIP URL, archive SHA-256, independent tagged publication URLs and package root. The descriptor comes from committed release pins, never deployment variables or caller URLs. Follow the complete early `verification_gate` before ANY package write or preliminary extraction. Output only selected-workflow publication facts, never a full-manifest prefix. Use ordinary code/file HTTPS to retrieve real bytes and verify the archive, exact safe membership, every file's size/hash and committed file pins before extracting or executing supplied code. Read the verified package's RUNTIME.md. Missing publication, a mismatch or blocked network stops supplied-code execution; offer the same verified ZIP upload/individual setup instead of automatically transcribing helpers through model text.
 
 For saved-assessment recovery, `list_wfi_workflows` accepts **both** `workflow_id` and `package_version` to resolve an exact retained package without selecting Canon or showing the new-assessment menu. It returns the same pin shape as startup. Unknown versions fail; the current version is never substituted. An empty call still returns the original nine-choice menu. All five tools remain read-only, with no case uploads/storage. Native availability and scientific approval are separate checks.
