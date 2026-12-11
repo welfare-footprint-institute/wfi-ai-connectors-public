@@ -5,15 +5,15 @@ import {pathToFileURL} from 'node:url';
 import {checkConnector} from '../dist/connector-readiness.js';
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args=process.argv.slice(2), opts={retained:[]};
+  const args=process.argv.slice(2), opts={active:[],retained:[]};
   for(let i=0;i<args.length;i++) {
     if(args[i]==='--origin') opts.origin=args[++i];
-    else if(args[i]==='--active') opts.active=JSON.parse(await readFile(args[++i],'utf8'));
+    else if(args[i]==='--active') opts.active.push(JSON.parse(await readFile(args[++i],'utf8')));
     else if(args[i]==='--retained') opts.retained.push(JSON.parse(await readFile(args[++i],'utf8')));
     else if(args[i]==='--expected-version') opts.expectedVersion=args[++i];
     else throw new Error('Unknown probe option');
   }
-  if(!opts.origin||!opts.active) throw new Error('Usage: check-connector.mjs --origin HTTPS_ORIGIN --active MANIFEST [--retained MANIFEST] [--expected-version VERSION]');
+  if(!opts.origin||!opts.active.length) throw new Error('Usage: check-connector.mjs --origin HTTPS_ORIGIN --active MANIFEST [--active MANIFEST] [--retained MANIFEST] [--expected-version VERSION]');
   try {
     const report=await checkConnector(opts);
     console.log(JSON.stringify(report,null,2));

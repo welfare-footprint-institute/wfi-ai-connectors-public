@@ -38,3 +38,21 @@ it('rejects unsafe probe origins and duplicate expected workflow IDs before acce
   }
   await expect(checkConnector({origin:'https://example.com',active:{...f.active,workflows:[f.workflow,f.workflow]}})).rejects.toThrow('Invalid expected workflow inventory');
 });
+
+it('checks added workflows against their own publication without changing existing identities',async()=>{
+  const f=fixture();
+  const second={...f.workflow,id:'second',name:'Second fixture',package_id:'wfi-second'};
+  const release_url=f.active.release_url.replace('2026-12-07.3','2026-12-10.1');
+  const pins=pinsFromCatalogue([f.workflow,second],{invented:f.active.release_url,second:release_url});
+  const catalogue=new WorkflowCatalogue({schema_version:'wfi.workflow-catalogue/0.1',workflows:[f.workflow,second]},{pins});
+  let fetches=0;
+  const server=await startAssessmentHttp({workflows:catalogue,audit:new AuditLog(()=>{}),
+    fetcher:async()=>{fetches++;throw new Error('Must not fetch Canon');}});
+  try {
+    const active=[f.active,{release_url,workflows:[second]}];
+    const result=await checkConnector({origin:server.origin,active,retained:[f.active]});
+    expect(result.ok).toBe(true);expect(result.workflow_count).toBe(2);expect(result.checker_count).toBe(2);
+    await expect(checkConnector({origin:server.origin,active:[...active,f.active]})).rejects.toThrow('Invalid expected workflow inventory');
+    expect(fetches).toBe(0);
+  } finally {await server.close();}
+});

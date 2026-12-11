@@ -1,0 +1,91 @@
+{
+  "manifest_url": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/download/workflow-pilot-2026-12-10.2/workflow-release-manifest.json",
+  "release_tag": "workflow-pilot-2026-12-10.2",
+  "release_url": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-10.2",
+  "schema_version": "wfi.workflow-release/0.1",
+  "scientific_approval": false,
+  "stage": "pilot",
+  "verification_url": "https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/workflow-pilot-2026-12-10.2/releases/workflow-pilot-2026-12-10.2.json",
+  "workflows": [
+    {
+      "archive_bytes": 40750,
+      "archive_name": "wfi-neurophilosopher.zip",
+      "archive_sha256": "33b0ff5c15400044f8e1cf3091cf9a16795cea28eab293a0ae7d9f747ea4c4b8",
+      "description": "Explore philosophical ideas through WFI's six-step Neurophilosopher workflow, based on the original version-32 instructions. Experimental pilot; scientific claims require review.",
+      "files": {
+        "CANON_MAP.json": {
+          "bytes": 605,
+          "sha256": "7e4c9bc371f265536609bd549d38645d565045fada80db5c24e45a17f46fd983"
+        },
+        "COMMON_WORKFLOW.md": {
+          "bytes": 7050,
+          "sha256": "3677ced6ab2e784cec9fca7aed2d96f81cc7f5374a827ad81f70dff7418c42db"
+        },
+        "EXPORT.md": {
+          "bytes": 165,
+          "sha256": "bbe46975534978f737cbf2b6820ad9ed7b66802b6b703cd9ddb4285662b5fce7"
+        },
+        "ORIGINAL_INSTRUCTIONS_V32.md": {
+          "bytes": 4949,
+          "sha256": "986a7b1827bd9e14d9495b93bcbe21cdd358b8a290835a9f4f828c705aa5c4ff"
+        },
+        "PAPER_WORKFLOW.md": {
+          "bytes": 1368,
+          "sha256": "7bb75ffb2e7f5c42907aef1ab6d9e0aca549b67eaa4b68a97df101d87fbde9aa"
+        },
+        "PILOT_RELEASE.json": {
+          "bytes": 697,
+          "sha256": "aeeceea7a0ed95c2cce9a93b5922c1e71fc79e42e7a008bd0c1ee0fd09a3d071"
+        },
+        "PROCEDURE.md": {
+          "bytes": 5408,
+          "sha256": "472f141004d44aab80c2f629af2736ff8d7f7e268d269b9dee656455f67f9b4a"
+        },
+        "RECORD_CONTRACT.json": {
+          "bytes": 1388,
+          "sha256": "9327cec30ef2265a5b3e47bd1fd8abd6fad3b53c9355ba4f584d07394b8e2bb4"
+        },
+        "REFERENCE_ACCESS.md": {
+          "bytes": 10098,
+          "sha256": "07f820c39ff991d0d014ab289258610f5dbc226db4e26b26edd9c2dfe6bcb2e1"
+        },
+        "RUNTIME.md": {
+          "bytes": 9566,
+          "sha256": "134ab0ed69236ac31397cc816ca4b931275adbf24e330565cc3bb4d69754d64d"
+        },
+        "SKILL.md": {
+          "bytes": 2529,
+          "sha256": "b92fd120a2268e15b19e7e2e1e816ef7a3be78a54beb984d95ba5b343bdae1dc"
+        },
+        "SOURCE_POLICY.md": {
+          "bytes": 3505,
+          "sha256": "f017ce09deafe4f176065f9b6d9432eae77a298a6dba56e9ad466d7fde579407"
+        },
+        "practice_bundle.py": {
+          "bytes": 17756,
+          "sha256": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a"
+        },
+        "release.json": {
+          "bytes": 12219,
+          "sha256": "da28d988fc29f2da07f4403d176bb43bb2b22b005bd4563feb6913b5d31baf1a"
+        },
+        "source.json": {
+          "bytes": 2764,
+          "sha256": "e1c33a2d14c0e113770142cd4953aef6cd651101635e775b3327429dfc84fed3"
+        },
+        "tool_record.py": {
+          "bytes": 5036,
+          "sha256": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d"
+        },
+        "workflow_runtime.py": {
+          "bytes": 18931,
+          "sha256": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
+        }
+      },
+      "id": "neurophilosopher",
+      "name": "Neurophilosopher",
+      "package_id": "wfi-neurophilosopher",
+      "package_version": "wfi-neurophilosopher/0.1.1-pilot.1"
+    }
+  ]
+}

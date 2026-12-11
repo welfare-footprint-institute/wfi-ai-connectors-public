@@ -17,18 +17,27 @@ def build(manifest, pins, output):
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise ValueError('Use a new baked catalogue path')
+    manifests = [manifest] if isinstance(manifest,(str,Path)) else list(manifest)
+    if not manifests or len(manifests)>32:
+        raise ValueError('Provide bounded active publication manifests')
     with tempfile.TemporaryDirectory() as temp:
-        assets = Path(temp)/'verified'
         # Fetches every ZIP/skill alias, full tagged publication and checksums;
         # verifies complete membership/bytes against the committed manifest/pins.
-        published.verify_published(manifest, pins, assets)
         workflows = []
-        for w in json.loads(Path(manifest).read_text())['workflows']:
-            item = {k:w[k] for k in ('id','name','description','package_id','package_version','archive_sha256')}
-            with zipfile.ZipFile(assets/w['archive_name']) as z:
-                item['files'] = {name:{**identity,'text':z.read(w['package_id']+'/'+name).decode('utf-8')}
-                                 for name,identity in w['files'].items()}
-            workflows.append(item)
+        seen = set()
+        for index,manifest in enumerate(manifests):
+            assets = Path(temp)/str(index)
+            published.verify_published(manifest, pins, assets)
+            for w in json.loads(Path(manifest).read_text())['workflows']:
+                if w['id'] in seen:raise ValueError('Duplicate active workflow across publications')
+                seen.add(w['id'])
+                item = {k:w[k] for k in ('id','name','description','package_id','package_version','archive_sha256')}
+                with zipfile.ZipFile(assets/w['archive_name']) as z:
+                    item['files'] = {name:{**identity,'text':z.read(w['package_id']+'/'+name).decode('utf-8')}
+                                     for name,identity in w['files'].items()}
+                workflows.append(item)
+        if seen != set(json.loads(Path(pins).read_text())['workflows']):
+            raise ValueError('Active publications do not cover the complete pinned tool inventory')
         data = (json.dumps({'schema_version':'wfi.workflow-catalogue/0.1','workflows':workflows},
                            ensure_ascii=False,sort_keys=True)+'\n').encode()
         if len(data)>6*1024*1024:
@@ -41,7 +50,7 @@ def build(manifest, pins, output):
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--manifest',type=Path,required=True)
+    p.add_argument('--manifest',type=Path,required=True,action='append')
     p.add_argument('--pins',type=Path,default=Path('src/workflow-pins.json'))
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()

@@ -20,10 +20,27 @@ def load(name, file):
 
 checker = load('release_checker', 'verify-pilot-release.py')
 published = load('publication_checker', 'verify-published-releases.py')
+catalogue_builder = load('catalogue_builder', 'build-pilot-catalogue.py')
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 
 
 class ReleaseAssetsTests(unittest.TestCase):
+    def test_owner_v32_preparation_keeps_all_nine_tool_pins_and_replaces_only_unissued_neuro_checker(self):
+        repo=Path(__file__).resolve().parents[1]
+        old=json.loads((repo/'releases/workflow-pilot-2026-12-10.1.pins.json').read_text())
+        new=repo/'releases/workflow-pilot-2026-12-10.2.pins.json'
+        pins=json.loads(new.read_text())
+        for tool,records in old['workflows'].items():
+            if tool!='neurophilosopher':self.assertEqual(pins['workflows'][tool],records)
+        self.assertEqual(len(pins['workflows']['neurophilosopher']),1)
+        self.assertEqual(pins['workflows']['neurophilosopher'][0]['package_version'],'wfi-neurophilosopher/0.1.1-pilot.1')
+        manifest=repo/'releases/workflow-pilot-2026-12-10.2.json'
+        checker.verify(manifest,new)
+        workflow=json.loads(manifest.read_text())['workflows'][0]
+        raw_source=workflow['files']['ORIGINAL_INSTRUCTIONS_V32.md']
+        self.assertEqual(raw_source,{'bytes':4949,'sha256':'986a7b1827bd9e14d9495b93bcbe21cdd358b8a290835a9f4f828c705aa5c4ff'})
+        self.assertNotEqual(workflow['archive_sha256'],old['workflows']['neurophilosopher'][0]['archive_sha256'])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -124,3 +141,41 @@ class ReleaseAssetsTests(unittest.TestCase):
         with patch.object(published,'urlopen',side_effect=Exception('Sensitive redirect details')):
             with self.assertRaisesRegex(ValueError, '^Published pilot asset unavailable: workflow-release-manifest.json$'):
                 published.verify_published(self.file,self.pins)
+
+    def test_multiple_publications_keep_original_identity_and_require_complete_active_inventory(self):
+        # A newly distributed tool has its own publication; old assets/checkers
+        # remain bound to their original release rather than being relabelled.
+        second_assets=self.root/'second';second_assets.mkdir()
+        text=b'Another invented workflow\n';stream=io.BytesIO()
+        with zipfile.ZipFile(stream,'w') as z:z.writestr('wfi-second/SKILL.md',text)
+        raw=stream.getvalue();url=self.manifest['release_url'].replace('/v0.1','/v0.2')
+        item={**self.manifest['workflows'][0],'id':'second','name':'Second','package_id':'wfi-second',
+              'archive_name':'wfi-second.zip','archive_bytes':len(raw),'archive_sha256':sha(raw),
+              'files':{'SKILL.md':{'bytes':len(text),'sha256':sha(text)}}}
+        manifest={**self.manifest,'release_tag':'v0.2','release_url':url,
+                  'manifest_url':url.replace('/tag/','/download/')+'/workflow-release-manifest.json','workflows':[item]}
+        path=self.root/'second.json';path.write_text(json.dumps(manifest))
+        (second_assets/'workflow-release-manifest.json').write_bytes(path.read_bytes())
+        for suffix in ['zip','skill']:(second_assets/('wfi-second.'+suffix)).write_bytes(raw)
+        (second_assets/'SHA256SUMS').write_text(''.join(sha(p.read_bytes())+'  '+p.name+'\n' for p in sorted(second_assets.iterdir())))
+        pins=json.loads(self.pins.read_text());pin={k:item[k] for k in ['name','description','package_id','package_version','archive_sha256']}
+        pins['workflows']['second']=[{**pin,'release':url,'files':{'SKILL.md':sha(text)}}];self.pins.write_text(json.dumps(pins))
+        # Retained single-publication verification still requires exact pins.
+        checker.verify(self.file,self.pins,self.assets)
+        def fetched(url,timeout):
+            folder=second_assets if '/v0.2/' in url else self.assets
+            return io.BytesIO((folder/url.rsplit('/',1)[1]).read_bytes())
+        with patch.object(catalogue_builder.published,'urlopen',side_effect=fetched):
+            output=self.root/'catalogue.json';catalogue_builder.build([self.file,path],self.pins,output)
+            workflows=json.loads(output.read_text())['workflows']
+            self.assertEqual([w['id'] for w in workflows],['invented','second'])
+            self.assertEqual(workflows[0]['archive_sha256'],self.manifest['workflows'][0]['archive_sha256'])
+            self.assertEqual(workflows[1]['files']['SKILL.md']['text'],text.decode())
+            missing=self.root/'missing.json'
+            with self.assertRaisesRegex(ValueError,'complete pinned tool inventory'):
+                catalogue_builder.build(self.file,self.pins,missing)
+            self.assertFalse(missing.exists())
+            duplicate=self.root/'duplicate.json'
+            with self.assertRaisesRegex(ValueError,'Duplicate active workflow'):
+                catalogue_builder.build([self.file,self.file,path],self.pins,duplicate)
+            self.assertFalse(duplicate.exists())

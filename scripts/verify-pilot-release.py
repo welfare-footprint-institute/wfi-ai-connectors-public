@@ -35,7 +35,10 @@ def verify(manifest_path, pins_path, assets=None):
     require(pins['schema_version'] == 'wfi.workflow-pins/0.1', 'invalid pins schema')
     workflows = manifest['workflows']
     require(1 <= len(workflows) <= 32 and len({w['id'] for w in workflows}) == len(workflows), 'invalid workflow inventory')
-    require({w['id'] for w in workflows} == set(pins['workflows']), 'pin inventory mismatch')
+    # A retained publication may predate a newly added tool. Every published
+    # workflow must still have its exact reviewed pin; active image completeness
+    # is enforced over the union of active publications by the catalogue builder.
+    require({w['id'] for w in workflows} <= set(pins['workflows']), 'pin inventory mismatch')
     expected_assets = {'workflow-release-manifest.json', 'SHA256SUMS'}
     for w in workflows:
         require(re.fullmatch(r'wfi-[a-z0-9-]+', w['package_id']), 'unsafe package name')
