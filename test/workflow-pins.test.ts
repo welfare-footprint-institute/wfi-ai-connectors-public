@@ -80,6 +80,20 @@ it("keeps the committed pins file valid and classifies code by extension", () =>
   for (const name of ["SKILL.md", "knowledge/step_01.md", "EXPORT.md", "schema.json"]) expect(isExecutableFile(name)).toBe(false);
 });
 
+it("retains five exact releases and refuses overflow instead of silently evicting old checkers", () => {
+  let retained = pins();
+  for (let version = 2; version <= 5; version++) {
+    const next = catalogue(); next.workflows[0].package_version = `0.${version}`;
+    retained = pinsFromCatalogue(next.workflows, {"module-i": `invented-v0.${version}`}, retained);
+  }
+  const c = new WorkflowCatalogue(catalogue(), {pins: retained});
+  expect(retained.workflows['module-i'].map(r => r.package_version)).toEqual(['0.5', '0.4', '0.3', '0.2', '0.1']);
+  expect(c.start('module-i').package_version).toBe('0.1');
+  const overflow = catalogue(); overflow.workflows[0].package_version = '0.6';
+  expect(() => pinsFromCatalogue(overflow.workflows, {'module-i': 'invented-v0.6'}, retained)).toThrow();
+  expect(retained.workflows['module-i']).toHaveLength(5);
+});
+
 it("refuses to start on a public origin with unpinned workflows", async () => {
   await expect(startAssessmentHttp({ publicOrigin: "https://mcp.welfarefootprint.org",
     workflows: new WorkflowCatalogue(catalogue()) })).rejects.toThrow("must match src/workflow-pins.json");
