@@ -193,7 +193,20 @@ it("resolves a reviewed recovery ZIP through the existing HTTP tool without fetc
   const client = new Client({name:"exact-package-lookup",version:"0.1"});
   await client.connect(new StreamableHTTPClientTransport(new URL(server.origin+"/mcp")));
   try {
-    expect((await client.listTools()).tools).toHaveLength(5);
+    const tools = (await client.listTools()).tools;
+    expect(tools).toHaveLength(5);
+    const lookup = tools.find(t => t.name === 'list_wfi_workflows')!;
+    expect(lookup.description).toContain('run.tool_id, NOT run.package_id');
+    expect(JSON.stringify(lookup.inputSchema)).toContain('saved run.tool_id');
+    expect(client.getInstructions()).toContain('workflow_id must be run.tool_id');
+    // The native Claude failure used the package ID as workflow_id. Explain
+    // that error before testing the same exact version with the saved tool ID.
+    const wrongId = await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'wfi-module-i',package_version:'old'}});
+    expect(wrongId.isError).toBe(true);
+    expect(wrongId.content).toEqual([{type:'text',text:expect.stringContaining('Unknown workflow_id')}]);
+    expect(JSON.stringify(wrongId.content)).toContain('run.tool_id, not run.package_id');
+    expect(JSON.stringify(wrongId.content)).toContain('unchanged package_version');
+    expect(JSON.stringify(wrongId.content)).not.toContain('Exact reviewed package unavailable;');
     const result = decode(await client.callTool({name:"list_wfi_workflows",arguments:{workflow_id:"module-i",package_version:"old"}}));
     expect(result.package_download.package_version).toBe("old");
     const gate = result.package_download.verification_gate;
@@ -208,6 +221,9 @@ it("resolves a reviewed recovery ZIP through the existing HTTP tool without fetc
     expect(result.package_download.url).toContain("workflow-pilot-2026-12-07.2/wfi-module-i.zip");
     expect(result.file_pins['SKILL.md'].pinned_sha256).toBe(pins.workflows['module-i'][1].files['SKILL.md']);
     expect(result).not.toHaveProperty('reference_selection');
+    const missingVersion = await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'module-i',package_version:'absent'}});
+    expect(missingVersion.isError).toBe(true);
+    expect(missingVersion.content).toEqual([{type:'text',text:'Exact reviewed package unavailable; no newer checker substituted'}]);
     for (const arguments_ of [{workflow_id:'module-i'},{package_version:'old'},{workflow_id:'module-i',package_version:'absent'},{workflow_id:'module-i',package_version:'old',paper:'private'}]) {
       expect((await client.callTool({name:'list_wfi_workflows',arguments:arguments_})).isError).toBe(true);
     }

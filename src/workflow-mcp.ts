@@ -125,6 +125,9 @@ export class WorkflowCatalogue {
   /** Resolve an exact current or retained checker without starting an assessment or selecting Canon. */
   package(id: string, version: string) {
     const pins = this.acceptedPins?.workflows;
+    if (!this.items.has(id) && !(pins && Object.hasOwn(pins, id))) {
+      throw new Error('Unknown workflow_id. For a saved portfolio assessment use run.tool_id, not run.package_id or a package name/version prefix. For example, use neurophilosopher, not wfi-neurophilosopher. Module I compact records use module-i. Recheck the saved record and retry with its tool ID and unchanged package_version. This error does not establish that the saved package version is unavailable; no checker was substituted.');
+    }
     const pin = pins && Object.hasOwn(pins, id) ? pins[id].find(p => p.package_version === version) : undefined;
     const download = pin && packageDownload(pin);
     if (!pin || !download) throw new Error('Exact reviewed package unavailable; no newer checker substituted');
@@ -198,8 +201,8 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
   server.registerTool("list_wfi_workflows", { title: "Choose a WFI workflow",
-    description: "Use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow. For a saved assessment, supply both workflow_id and package_version to resolve its exact reviewed public ZIP/checker without starting a workflow or selecting Canon; never substitute latest. No module installation or paper upload.",
-    inputSchema: z.object({ workflow_id: z.string().min(1).max(80).optional(), package_version: z.string().min(1).max(150).optional() }).strict(), annotations }, async input => wrap(() => {
+    description: "For REOPENING a saved assessment, read its run record first. Set workflow_id to run.tool_id, NOT run.package_id or a package name/version prefix: neurophilosopher, not wfi-neurophilosopher. Module I compact records use module-i. Supply that workflow_id and the exact saved run.package_version to resolve the reviewed public ZIP/checker; do not start a workflow, select Canon or substitute latest. On an unknown workflow_id, recheck the saved tool ID and retry without changing package_version. For NEW assessments, use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow. No module installation or paper upload.",
+    inputSchema: z.object({ workflow_id: z.string().min(1).max(80).describe("Workflow/tool ID from saved run.tool_id (e.g. neurophilosopher), NOT run.package_id (e.g. wfi-neurophilosopher). Module I compact records use module-i. Omit for a new-assessment menu.").optional(), package_version: z.string().min(1).max(150).describe("Exact saved run.package_version; keep unchanged when correcting workflow_id. Supply both fields for recovery, neither for a new-assessment menu.").optional() }).strict(), annotations }, async input => wrap(() => {
       if (input.workflow_id === undefined && input.package_version === undefined) return catalogue.list();
       if (input.workflow_id === undefined || input.package_version === undefined) throw new Error("Both workflow_id and package_version are required for an exact package lookup");
       return catalogue.package(input.workflow_id, input.package_version);

@@ -119,9 +119,10 @@ it("exposes only pinned WFI ZIP downloads and resolves retained checkers without
   expect(recovered.file_pins['SKILL.md'].pinned_sha256).toBe(accepted.workflows['module-i'][1].files['SKILL.md']);
   recovered.file_pins['SKILL.md'].pinned_sha256 = '0'.repeat(64);
   expect(c.package('module-i','0.1').file_pins['SKILL.md'].pinned_sha256).not.toBe('0'.repeat(64));
-  for (const [id, version] of [['module-i','latest'], ['module-i','absent'], ['constructor','0.1']]) {
+  for (const [id, version] of [['module-i','latest'], ['module-i','absent']]) {
     expect(()=>c.package(id,version)).toThrow('Exact reviewed package unavailable');
   }
+  expect(()=>c.package('constructor','0.1')).toThrow('Unknown workflow_id');
   expect(new WorkflowCatalogue(old).start('module-i').package_download).toBeNull();
   for (const release of [base+'main',base+'latest',base+'workflow-pilot-2026-12-07.3?x=1',base.replace('github.com','evil.example')+'workflow-pilot-2026-12-07.3']) {
     const bad = pinsFromCatalogue(old.workflows, {'module-i':release});
