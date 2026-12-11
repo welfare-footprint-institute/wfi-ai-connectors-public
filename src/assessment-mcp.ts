@@ -31,9 +31,10 @@ type CachedSource = { metadata: Omit<Source, "content">; parts: string[] };
 export class AssessmentReferenceSessions {
   private readonly selected = new Map<string, {
     references: AssessmentReferences; allowedIds: Set<string>; sources: Map<string, Promise<CachedSource>>;
-    preparedSourceSections: Map<string, number>; lastUsed: number; bytes: number;
+    preparedSourceSections: Map<string, number>; lastUsed: number; bytes: number; reading: number;
   }>();
   private cachedBytes = 0;
+  private starting = 0;
   private readonly sectionBytes: number;
   private readonly maxSelections: number;
   private readonly idleMs: number;
@@ -60,29 +61,35 @@ export class AssessmentReferenceSessions {
   private releaseIdle() {
     const cutoff = this.now() - this.idleMs;
     for (const [id, state] of this.selected) {
-      if (state.lastUsed <= cutoff) { this.selected.delete(id); this.cachedBytes -= state.bytes; }
+      if (state.reading === 0 && state.lastUsed <= cutoff) { this.selected.delete(id); this.cachedBytes -= state.bytes; }
     }
   }
 
   async start() {
     this.releaseIdle();
-    if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
-    const references = await startCanonAssessment(this.opts);
-    const id = randomUUID();
-    const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
-    // Check after the final await so concurrent starts cannot pass admission
-    // together. No asynchronous work may separate this check and insertion.
-    this.releaseIdle();
-    if (this.selected.size >= this.maxSelections) throw new Error("Selection capacity reached; no existing selection replaced");
-    this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
-      preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0 });
-    return {
-      selection_id: id, ...references.selection(), entries,
-      catalogue: { schema_version, index_id, title, description, access_policy, bundles },
-      catalogue_note: "Validated AI-accessible index view; hidden entries are filtered from bundles. The index digest identifies the original received index text, not this JSON view. Indexed grouping is not proof of complete scientific dependencies.",
-      selection_lifetime: `this server process, released after ${Math.round(this.idleMs / 3600000 * 10) / 10} hours without use; no silent recovery or reference reselection`,
-      scientific_approval: "not_established",
-    };
+    if (this.selected.size + this.starting >= this.maxSelections) {
+      throw new Error("Selection capacity reached; no existing selection replaced");
+    }
+    // Reserve before the first fetch: rejected concurrent requests must not
+    // consume upstream quota. Every failed attempt releases its reservation.
+    this.starting++;
+    try {
+      const references = await startCanonAssessment(this.opts);
+      const id = randomUUID();
+      const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
+      this.releaseIdle();
+      this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
+        preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0, reading: 0 });
+      return {
+        selection_id: id, ...references.selection(), entries,
+        catalogue: { schema_version, index_id, title, description, access_policy, bundles },
+        catalogue_note: "Validated AI-accessible index view; hidden entries are filtered from bundles. The index digest identifies the original received index text, not this JSON view. Indexed grouping is not proof of complete scientific dependencies.",
+        selection_lifetime: `this server process, released after ${Math.round(this.idleMs / 3600000 * 10) / 10} hours without use; no silent recovery or reference reselection`,
+        scientific_approval: "not_established",
+      };
+    } finally {
+      this.starting--;
+    }
   }
 
   async read(input: { selection_id: string; entry_id: string; first_section: number; section_count: number }) {
@@ -94,44 +101,51 @@ export class AssessmentReferenceSessions {
       throw new Error("Invalid section range; at most three sections per call");
     }
     if (!state.allowedIds.has(input.entry_id)) throw new Error("Unknown canon entry; no content substituted");
-    // Invalid requests must not keep an abandoned selection alive.
-    state.lastUsed = this.now();
-    let source = state.sources.get(input.entry_id);
-    if (!source) {
-      source = state.references.read(input.entry_id).then(({ content, ...metadata }) => {
-        if (!content?.trim()) throw new Error("Empty source unavailable; no content substituted");
-        const size = Buffer.byteLength(content, "utf8");
-        if (size > 500000 || this.cachedBytes + size > 16 * 1024 * 1024) {
-          throw new Error("Reference content capacity exceeded; no content substituted");
-        }
-        if (this.selected.get(input.selection_id) === state) { this.cachedBytes += size; state.bytes += size; }
-        const parts = sections(content, this.sectionBytes);
-        state.preparedSourceSections.set(input.entry_id, parts.length);
-        return { metadata, parts };
-      });
-      // A failure remains a failure for this selection, not an automatic retry.
-      state.sources.set(input.entry_id, source);
+    // Keep an admitted read alive across its asynchronous fetch. Completion,
+    // rather than admission, refreshes idle lifetime only for valid content.
+    state.reading++;
+    try {
+      let source = state.sources.get(input.entry_id);
+      if (!source) {
+        source = state.references.read(input.entry_id).then(({ content, ...metadata }) => {
+          if (!content?.trim()) throw new Error("Empty source unavailable; no content substituted");
+          const size = Buffer.byteLength(content, "utf8");
+          if (size > 500000 || this.cachedBytes + size > 16 * 1024 * 1024) {
+            throw new Error("Reference content capacity exceeded; no content substituted");
+          }
+          if (this.selected.get(input.selection_id) === state) { this.cachedBytes += size; state.bytes += size; }
+          const parts = sections(content, this.sectionBytes);
+          state.preparedSourceSections.set(input.entry_id, parts.length);
+          return { metadata, parts };
+        });
+        // A failure remains a failure for this selection, not an automatic retry.
+        state.sources.set(input.entry_id, source);
+      }
+      const { metadata, parts } = await source;
+      if (input.first_section > parts.length) throw new Error("Missing section; no content substituted");
+      // Failed fetches and out-of-range reads must not refresh idle lifetime.
+      state.lastUsed = this.now();
+      const end = Math.min(parts.length, input.first_section + input.section_count - 1);
+      const next = end < parts.length ? end + 1 : null;
+      return {
+        selection_id: input.selection_id, ...metadata,
+        selection: state.references.selection(),
+        prepared_source_sections: Object.fromEntries(state.preparedSourceSections),
+        prepared_source_sections_note: "Section totals for sources already prepared by this service in this selection. Not read receipts or proof the client received or inspected those sections. Use the actual inspection checklist separately.",
+        total_sections: parts.length, next_section: next,
+        next_read: next === null ? null : { tool: "read_canon_sections", arguments: {
+          selection_id: input.selection_id, entry_id: input.entry_id,
+          first_section: next, section_count: input.section_count,
+        } },
+        sections: parts.slice(input.first_section - 1, end).map((text, i) => ({
+          number: input.first_section + i, text,
+          received_utf8_bytes: Buffer.byteLength(text, "utf8"), received_text_sha256: sha(text),
+        })),
+        coverage_note: "This response contains only the numbered sections shown. Sections are UTF-8 byte-bounded and may end mid-word or mid-paragraph; that boundary alone is not a retrieval failure. Inspect each response separately and follow next_read until null. A missing different reference does not prevent finishing this source. Null ends this source's range, not the assessment's required-source checklist. A range request does not prove earlier ranges were read. The source digest is service-computed, not proof the agent read the full source.",
+      };
+    } finally {
+      state.reading--;
     }
-    const { metadata, parts } = await source;
-    if (input.first_section > parts.length) throw new Error("Missing section; no content substituted");
-    const end = Math.min(parts.length, input.first_section + input.section_count - 1);
-    const next = end < parts.length ? end + 1 : null;
-    return {
-      selection_id: input.selection_id, ...metadata,
-      selection: state.references.selection(),
-      prepared_source_sections: Object.fromEntries(state.preparedSourceSections),
-      prepared_source_sections_note: "Section totals for sources already prepared by this service in this selection. Not read receipts or proof the client received or inspected those sections. Use the actual inspection checklist separately.",
-      total_sections: parts.length, next_section: next,
-      next_read: next === null ? null : { tool: "read_canon_sections", arguments: {
-        selection_id: input.selection_id, entry_id: input.entry_id,
-        first_section: next, section_count: input.section_count,
-      } },
-      sections: parts.slice(input.first_section - 1, end).map((text, i) => ({
-        number: input.first_section + i, text,
-        received_utf8_bytes: Buffer.byteLength(text, "utf8"), received_text_sha256: sha(text),
-      })),
-      coverage_note: "This response contains only the numbered sections shown. Sections are UTF-8 byte-bounded and may end mid-word or mid-paragraph; that boundary alone is not a retrieval failure. Inspect each response separately and follow next_read until null. A missing different reference does not prevent finishing this source. Null ends this source's range, not the assessment's required-source checklist. A range request does not prove earlier ranges were read. The source digest is service-computed, not proof the agent read the full source.",
-    };
   }
 }
 
