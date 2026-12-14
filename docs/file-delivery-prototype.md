@@ -1,39 +1,68 @@
-# Connector-delivered file prototype — 14 December 2026
+# Connector-delivered files and verified guide launch — 14 December 2026
 
-This is an isolated technical experiment, not the production connector or a
-completed ordinary-Chat workflow. It serves only the already public
+This isolated technical experiment serves only the already public
 `wfi-neurophilosopher/0.1.1-pilot.1` release. The original seventeen files, ZIP,
-publication and scientific status are unchanged. No assessment text is accepted.
+publication and scientific status are unchanged. Production remains separate.
+No assessment text or uploads are accepted by the connector.
 
-## Native result
+## Verification design
+
+The operator approved supplying a reviewed publication fingerprint through the
+WFI guide's copied launch prompt. The guide maintains its own release record in
+reviewed source, separately from the connector. The current user message carries
+the exact workflow/package/version/tag/verification URL and original publication
+byte count and SHA-256. The client must match every fact and actual publication
+bytes before extracting or running any supplied package code. It must then check
+the original archive and every member against the authenticated publication AND
+committed connector pins, and run the original release verifier before helpers.
+
+The embedded publication remains a transport copy. It is not independent web
+retrieval. A fingerprint supplied only by the connector, an assessment file,
+previous conversation or memory is insufficient. Without the guide record, the
+client still requires independent tagged web retrieval; if neither route works,
+it stops. The fixed package-publication fingerprint does not pin or change live
+Canon selection. Exact saved-version recovery never starts a new Canon selection.
+
+This is a second-layer, model-followed client check, not a signature, an enforced
+execution sandbox or scientific approval. Server startup pins remain the primary
+file-integrity control. The guide itself must remain reviewed and controlled;
+a compromised guide and connector could defeat this trust separation. Store the
+loading receipt outside the package, including trust source and actual checks.
+
+## Native observations
 
 In ordinary Chat on the tested WFI Business browser account:
 
-- Standard MCP embedded resources produced a normal file-materialization
-  approval. After **Allow once**, the synthetic ZIP/text files were available
-  locally with matching hashes, without Work, Python HTTPS or manual uploads.
-- Resource links did not materialize local files in the separate diagnostic,
-  despite approval. Do not describe that route as working.
-- The actual 40,750-byte Neurophilosopher ZIP and 3,835-byte publication arrived
-  as embedded attachments. A downloaded native diagnostic receipt verifies all
-  seventeen members, 104,034 uncompressed bytes, safe paths and exact fingerprints.
-  Those receipt fingerprints were independently compared with the released files.
-- The publication attachment is explicitly a **transport copy**, not independent
-  retrieval. Ordinary Chat's web tool could not retrieve the independent record
-  through raw GitHub, the same tagged GitHub blob page or GitHub Contents API.
-  The client therefore stopped before extraction or supplied-code execution.
-  Full philosophical drafting, standard saving and fresh-chat reopening are
-  **blocked, not passed**. No verification requirement was waived.
+- Embedded MCP resources materialized actual original files after one normal
+  **Allow once** approval. Resource links failed in a separate diagnostic and
+  are not adopted.
+- The first independent-web-retrieval trial stopped safely: raw GitHub, tagged
+  blob page and Contents API were unavailable to that chat. Diagnostic followups
+  confirmed original file arrival and all seventeen member fingerprints; that
+  trial remains a failure, not an unaided workflow pass.
+- A new conversation using the separately supplied guide fingerprint initialized,
+  completed all six philosophical stages with ordinary confirmations only, and
+  saved the standard assessment using the unchanged original exporter/verifier.
+  The actual downloaded archive independently passes that exact package's
+  checker. Scientific review remains required.
+- A separate fresh conversation with a one-character-wrong guide fingerprint
+  rejected initialization before supplied-code execution or workflow stages.
+  This is a native observed response, not an independent interpreter replay.
 
-Private conversation locators and the downloaded receipt are retained in WFI's
-private workbench, not added to this public repository. This single-account result
-does not establish Free/paid, desktop or other-provider compatibility.
+A second fresh ordinary Chat recovered the untouched saved archive from one copied
+guide prompt and one normal attachment approval. The downloaded report, JSON and
+all six stage files independently match the saved originals byte for byte. No
+technical correction or setup-file upload was needed.
+
+The private workbench retains conversation locators, the diagnostic receipt and
+full saving/reopening evidence. One account's result does not establish personal
+Free/paid, desktop, other tools or other-provider compatibility. Promotion to production and wider account/workflow testing remain separate.
 
 ## Reproduce the inputs and checks
 
 The generated `src/file-delivery-workflow-assets.json` is derived from the exact
-public release. Do not maintain its copied workflow text separately. To compare
-a regeneration from a verified asset directory:
+public release. Do not separately maintain its workflow text. Regenerate from a
+verified asset directory and compare the result:
 
 ```sh
 python3 scripts/build-file-delivery-prototype.py --assets /path/to/verified-release-assets --output /tmp/generated-prototype.json
@@ -43,36 +72,19 @@ npm run build
 node scripts/check-file-delivery-probe.mjs
 ```
 
-The builder reuses the existing release verifier. Runtime startup additionally
-checks the archive against committed pins, the original publication fingerprint,
-all file bytes and identities, and model-facing metadata. A changed publication,
-ZIP or instruction fails startup even if local metadata is recomputed.
-
-The adapter exposes the original new-assessment/exact-checker/file-inspection
-operations plus the two existing read-only reference tools and a synthetic
-diagnostic. Exact checker lookup never selects Canon or substitutes another
-version. The experimental transport instructions replace only HTTPS delivery;
-all independent-publication and pre-execution checks remain required.
+The builder reuses the established release verifier. Startup also checks committed
+pins, original publication fingerprint, all file bytes and model-facing metadata.
+Changed inputs fail startup even if local metadata is recomputed. Exact-checker
+lookup refuses unknown/mismatched IDs or versions without selecting Canon.
 
 ## Deployment boundary
 
-`Dockerfile.file-delivery` runs the experimental entry point. The normal Dockerfile,
+`Dockerfile.file-delivery` runs experimental server 0.0.3. The normal Dockerfile,
 entry point, five production tools and published packages are unchanged. Stage
 only public source/build inputs; never upload the workbench, history, credentials
-or local dependency symlink. The temporary service is in WFI's existing Railway
-project and uses the existing deployment login. No new key, token, DNS setting,
-account network permission or production-service change is required.
+or dependency symlink. The separate service uses WFI's existing Railway project
+and deployment login. No new key, token, DNS or account network setting is needed.
 
-Diagnostic logs contain time and an allowlisted tool name only. No prompts,
-arguments, paper content or supplied filenames are logged. Selections remain
-process-local with the existing expiry behavior. The endpoint is not advertised
-as a public support route or a scientifically approved tool.
-
-## Pending verification choice
-
-The current independent-retrieval gate remains closed. One proposed next test is
-a separately supplied, reviewed publication fingerprint in the WFI guide's launch
-prompt, so users would not handle hashes or files themselves. That changes how
-the independent trust anchor is supplied and awaits the operator's choice. It is
-not implemented or claimed as accepted here. Do not silently downgrade verification,
-substitute a helper or move paper/export processing onto this read-only server.
+Logs contain time and an allowlisted tool name only: no prompts, arguments,
+assessment content or supplied filenames. Selections remain process-local with
+existing expiry. No public compatibility or scientific approval is implied.
