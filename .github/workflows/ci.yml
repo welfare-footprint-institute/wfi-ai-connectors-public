@@ -52,7 +52,16 @@ jobs:
             assert.equal(catalogue.start(id).package_download.verification_gate.schema_version,"wfi.client-loading-gate/0.1");
             for(const release of releases) {
               assert.equal(catalogue.package(id,release.package_version).package_download.package_version,release.package_version);
-              assert.equal(delivery.attach(catalogue.package(id,release.package_version)).content.length,3);
+              const attached=delivery.attach(catalogue.package(id,release.package_version));
+              assert.equal(attached.content.length,4);
+              const input=JSON.parse(attached.content[3].resource.text);
+              assert.equal(input.schema_version,"wfi.workflow-verification-input/0.1");
+              assert.equal(input.workflow_id,id);
+              assert.equal(input.package_download.package_id,release.package_id);
+              assert.equal(input.package_download.package_version,release.package_version);
+              assert.equal(input.package_download.sha256,release.archive_sha256);
+              assert.deepEqual(Object.keys(input.file_pins).sort(),Object.keys(release.files).sort());
+              for(const [name,sha] of Object.entries(release.files)) assert.equal(input.file_pins[name].pinned_sha256,sha);
               checkers++;
             }
           }

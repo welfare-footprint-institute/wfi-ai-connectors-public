@@ -34,10 +34,28 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
  try{
   expect((await client.callTool({name:'list_wfi_workflows',arguments:{}})).content).toHaveLength(1);
   const exact:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:source.workflow.package_version,delivery_mode:'attachments'}});
-  expect(start).not.toHaveBeenCalled();expect(exact.content).toHaveLength(3);
+  expect(start).not.toHaveBeenCalled();expect(exact.content).toHaveLength(4);
   expect(exact.content[1].resource.uri).toMatch(/^https:\/\/example.test\//);
   expect(Buffer.from(exact.content[1].resource.blob,'base64')).toEqual(Buffer.from(source.archive_base64,'base64'));
   expect(exact.content[2].resource.text).toBe(source.publication_text);
+  const verification=JSON.parse(exact.content[3].resource.text);
+  expect(verification.schema_version).toBe('wfi.workflow-verification-input/0.1');
+  expect(verification.workflow_id).toBe('neurophilosopher');
+  expect(verification.package_download.package_version).toBe(source.workflow.package_version);
+  expect(verification.file_pins).toEqual(JSON.parse(exact.content[0].text).file_pins);
+  expect(JSON.parse(exact.content[0].text).instructions).toContain('NEVER manually transcribe');
+  const mixed=JSON.parse(exact.content[0].text);mixed.file_pins['source.json'].pinned_sha256='0'.repeat(64);
+  expect(()=>delivery.attach(mixed)).toThrow('Verification input pins differ');
+  const extra=JSON.parse(exact.content[0].text);extra.file_pins['extra.md']={pinned_sha256:'0'.repeat(64)};
+  expect(()=>delivery.attach(extra)).toThrow('Verification input pins differ');
+  for(const mutate of [(d:any)=>delete d.file_pins,(d:any)=>d.file_pins=null,(d:any)=>delete d.file_pins['source.json']]){
+   const missing=JSON.parse(exact.content[0].text);mutate(missing);expect(()=>delivery.attach(missing)).toThrow('Verification input pins differ');
+  }
+  for(const mutate of [(d:any)=>d.package_download.root_directory='wfi-other',(d:any)=>d.package_download.release_url='https://example.test/other',(d:any)=>d.package_download.verification_url+='?other=1']){
+   const wrong=JSON.parse(exact.content[0].text);mutate(wrong);expect(()=>delivery.attach(wrong)).toThrow('Verification input identity differs');
+  }
+  const wrongVersion=JSON.parse(exact.content[0].text);wrongVersion.package_download.package_version='wfi-neurophilosopher/absent';expect(()=>delivery.attach(wrongVersion)).toThrow('Exact attachment unavailable');
+  const wrongTool=JSON.parse(exact.content[0].text);wrongTool.workflow_id='module-i';expect(()=>delivery.attach(wrongTool)).toThrow('Exact attachment unavailable');
   expect(JSON.parse(exact.content[0].text).instructions).toContain('CURRENT USER MESSAGE');
   expect(JSON.parse(exact.content[0].text).file_delivery.publication_field_mapping.workflow_id).toBe('workflows[].id');
   const legacy:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:source.workflow.package_version}});
@@ -45,7 +63,7 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   const wrong:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:'latest'}});
   expect(wrong.isError).toBe(true);expect(wrong.content).toHaveLength(1);expect(start).not.toHaveBeenCalled();
   const fresh:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
-  expect(fresh.content).toHaveLength(3);expect(start).toHaveBeenCalledTimes(1);
+  expect(fresh.content).toHaveLength(4);expect(start).toHaveBeenCalledTimes(1);
   const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
   expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(2);
  }finally{await client.close();await server.close();}

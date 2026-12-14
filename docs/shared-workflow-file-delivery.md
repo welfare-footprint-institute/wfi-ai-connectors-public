@@ -1,8 +1,8 @@
 # Shared workflow file delivery
 
-The candidate HTTP 0.4.1 keeps the same five MCP tools, ten-tool menu, source
-policies and coherent Canon selection. Explicit `delivery_mode=attachments` returns the original public ZIP and publication
-as standard embedded-resource attachments. HTTPS remains the backwards-compatible
+The candidate HTTP 0.4.2 keeps the same five MCP tools, ten-tool menu, source
+policies and coherent Canon selection. Explicit `delivery_mode=attachments` returns the original public ZIP, publication
+and a data-only verification-input.json as standard embedded-resource attachments. HTTPS remains the backwards-compatible
 default for existing/Claude callers; the guide selects the appropriate mode.
 Listing is metadata only; recovery selects no Canon. All 46 retained exact-version
 archives are included, not just the ten active packages.
@@ -40,9 +40,24 @@ hashes. The guide passes 33 tests. First native stage/export trials saved Module
 Neurophilosopher and Research Robustness; downloaded originals pass their matching
 checkers. Research Robustness fresh recovery safely stopped on a model-generated
 wrong publication-field lookup; the explicit field mapping fixes this guidance,
-but a fresh native retry remains required. Native all-ten drafting, standard saving,
+and its fresh compact-guide retry passed with seven byte-identical recovered files.
+A later Neurophilosopher reopening stopped safely on a manually transcribed member
+hash. The 0.4.2 candidate supplies existing descriptor pins in an actual JSON file:
+parse it, never copy hashes from model text. Authenticate the publication with the
+separate guide anchor first, then bind input identity/archive/membership/hash/path
+fields to it. The JSON is connector data, not another authority, and remains outside
+the original package. Wrong/missing/mixed inputs must stop. Claude HTTPS is unchanged.
+Source-heavy native tests also pause after one section without an endpoint error;
+this is a distinct unresolved behavioral gate. Native all-ten drafting, standard saving,
 fresh-chat exact recovery, Module I reference access, personal-tier setup and
 Claude compatibility are still pending. Do not deploy to production or claim
 universal support until those results and any fixes receive final review. Use the
 existing separate experimental service for candidate acceptance; keep production
 0.3.3 and its previous healthy image available meanwhile.
+
+Claude Personal Free did not materialize attachment resources in the diagnostic.
+A complete six-stage HTTPS case saved correctly; a fresh recovery through the
+restored production HTTPS connection recovered eight byte-identical files. These
+are separate observations, not an all-platform attachment or 0.4.2 acceptance claim.
+The operator-authorized temporary Free connection was restored. Production remains
+0.3.3; 0.4.2 requires review, staging tests and final acceptance before deployment.

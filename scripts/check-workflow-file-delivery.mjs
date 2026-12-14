@@ -8,7 +8,7 @@ const origin=process.argv[2];if(!origin)throw Error('Provide explicit test origi
 const pins=JSON.parse(readFileSync('src/workflow-pins.json','utf8'));
 const pubPins=JSON.parse(readFileSync('src/workflow-publication-pins.json','utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const client=new Client({name:'WFI shared delivery verification',version:'0.4.0'});
+const client=new Client({name:'WFI shared delivery verification',version:'0.4.2'});
 const results=[];
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(origin+'/mcp')));
@@ -17,13 +17,16 @@ try{
  assert.equal(JSON.parse(menu.content[0].text).workflows.length,10);
  for(const [id,releases] of Object.entries(pins.workflows))for(const pin of releases){
   const r=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version,delivery_mode:"attachments"}});
-  assert.notEqual(r.isError,true);assert.equal(r.content.length,3);const info=JSON.parse(r.content[0].text);
+  assert.notEqual(r.isError,true);assert.equal(r.content.length,4);const info=JSON.parse(r.content[0].text);
   assert.equal(info.reference_selection,undefined);
   const zip=Buffer.from(r.content[1].resource.blob,'base64'),pub=Buffer.from(r.content[2].resource.text);
   const tag=pin.release.split('/').at(-1);assert.equal(pub.length,pubPins[tag].bytes);assert.equal(hash(pub),pubPins[tag].sha256);
   assert.equal(hash(zip),pin.archive_sha256);const manifest=JSON.parse(pub);
   const w=manifest.workflows.find(w=>w.id===id&&w.package_version===pin.package_version);assert.ok(w);
   assert.equal(zip.length,w.archive_bytes);
+  const v=JSON.parse(r.content[3].resource.text);assert.equal(v.schema_version,'wfi.workflow-verification-input/0.1');
+  assert.equal(v.workflow_id,id);assert.equal(v.package_download.package_id,pin.package_id);assert.equal(v.package_download.package_version,pin.package_version);assert.equal(v.package_download.sha256,pin.archive_sha256);assert.equal(v.package_download.release_url,pin.release);
+  assert.deepEqual(v.file_pins,info.file_pins);assert.deepEqual(Object.keys(v.file_pins).sort(),Object.keys(w.files).sort());
   for(const [name,binding] of Object.entries(w.files))assert.equal(info.file_pins[name].pinned_sha256,binding.sha256);
   results.push({workflow_id:id,package_version:pin.package_version,archive_bytes:zip.length,sha256:hash(zip),members:Object.keys(w.files).length});
  }
