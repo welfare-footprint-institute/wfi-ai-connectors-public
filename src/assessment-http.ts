@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AssessmentReferenceSessions, registerAssessmentReferenceTools } from "./assessment-mcp.js";
 import { createHttpFetcher, type Fetcher } from "./fetch-canon.js";
+import { WorkflowFileDelivery } from "./workflow-file-delivery.js";
 import { WorkflowCatalogue, registerWorkflowTools } from "./workflow-mcp.js";
 import { ConnectorAccess } from "./access-token.js";
 import { AuditLog, recordRequests } from "./audit-log.js";
@@ -20,7 +21,7 @@ import { deploymentCatalogue } from './deployment-catalogue.js';
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.3.3";
+export const HTTP_VERSION = "0.4.0";
 const RAILWAY_HEALTHCHECK_HOST = "healthcheck.railway.app";
 const instructions = "WFI workflow pilot, for use with fictional data only; not scientific approval. " +
   "Use start_canon_assessment once at the start of an assessment and keep its selection_id and revision. " +
@@ -39,7 +40,7 @@ const workflowInstructions = " When WFI is invoked without a specific workflow, 
 export async function startAssessmentHttp(opts: {
   port?: number; host?: string; publicOrigin?: string; fetcher?: Fetcher; workflows?: WorkflowCatalogue;
   /** Optional: when set, /mcp requires one of its tokens. */
-  access?: ConnectorAccess;
+  access?: ConnectorAccess; delivery?: WorkflowFileDelivery;
   audit?: AuditLog; selectionIdleMs?: number; now?: () => number;
 } = {}) {
   // Reject configuration before binding. A failed startup must not leave a
@@ -51,6 +52,10 @@ export async function startAssessmentHttp(opts: {
   }
   if (candidate.protocol === "https:" && opts.workflows && !opts.workflows.pinned) {
     throw new Error("Workflow files must match src/workflow-pins.json for a public HTTPS origin");
+  }
+  if (opts.delivery) {
+    if (!opts.workflows) throw new Error("Workflow attachments require a catalogue");
+    opts.delivery.assertActive(opts.workflows.list().workflows);
   }
   let origin = candidate.origin;
   const audit = opts.audit ?? new AuditLog();
@@ -89,10 +94,10 @@ export async function startAssessmentHttp(opts: {
     if (req.method !== "POST") { send(405, { error: "not found or unsupported method" }); return; }
     if (active.size >= 16) { send(429, { error: "reference service busy; no selection changed" }); return; }
     const mcp = new McpServer({ name: opts.workflows ? "WFI workflow pilot" : "WFI public reference pilot", version: HTTP_VERSION },
-      { instructions: instructions + (opts.workflows ? workflowInstructions : "") });
+      { instructions: instructions + (opts.workflows ? workflowInstructions + (opts.delivery ? " Use connector file attachments as the default delivery route. Authenticate the original publication using the separate WFI guide record in the current user message or actual independent tagged web retrieval; all original member and committed-pin checks remain mandatory before code. The original HTTPS transport is fallback only." : "") : "") });
     active.add(mcp);
     registerAssessmentReferenceTools(mcp, sessions);
-    if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions);
+    if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions, opts.delivery, origin);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { active.delete(mcp); void mcp.close(); });
     try {
@@ -141,8 +146,9 @@ async function main() {
   }
   // A configured catalogue must match the reviewed pins compiled into this build.
   const workflows = catalogue === undefined ? undefined : new WorkflowCatalogue(catalogue, { pins });
+  const delivery = new WorkflowFileDelivery();
   const idleHours = env.WFI_SELECTION_IDLE_HOURS ? Number(env.WFI_SELECTION_IDLE_HOURS) : undefined;
-  const pilot = await startAssessmentHttp({ port: Number(env.PORT ?? 8080), host: "0.0.0.0", publicOrigin, workflows, access,
+  const pilot = await startAssessmentHttp({ port: Number(env.PORT ?? 8080), host: "0.0.0.0", publicOrigin, workflows, access, delivery,
     selectionIdleMs: idleHours === undefined ? undefined : Math.round(idleHours * 3600 * 1000) });
   // Startup facts only: never tokens or other secrets.
   console.log(JSON.stringify({ ts: new Date().toISOString(), startup: "wfi-mcp", version: HTTP_VERSION, origin: pilot.origin,

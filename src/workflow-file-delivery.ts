@@ -1,0 +1,63 @@
+/** Exact public file attachments. No network at request time or paper inputs. */
+import {createHash} from 'node:crypto';
+import {z} from 'zod';
+import baked from './workflow-delivery-assets.json' with {type:'json'};
+import publishedPins from './workflow-publication-pins.json' with {type:'json'};
+import {committedWorkflowPins,type WorkflowPins} from './workflow-pins.js';
+const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
+const schema=z.object({schema_version:z.literal('wfi.workflow-file-delivery/0.1'),
+ publications:z.record(z.string().max(100),z.string().max(500000)),
+ archives:z.array(z.object({workflow_id:z.string().max(80),package_version:z.string().max(150),archive_base64:z.string().max(666668)}).strict()).min(1).max(160)}).strict();
+const key=(id:string,version:string)=>JSON.stringify([id,version]);
+export const deliveryInstructions='CONNECTOR FILE DELIVERY: use the actual host-materialized ZIP and original publication attachments in the local file/code environment. Approve normal file materialization if prompted. Do not fetch package URLs from Python, switch to Work, request manual setup-file uploads or transcribe code/base64. If attachments do not materialize, disclose that and stop; the original HTTPS route remains an explicitly chosen fallback, never an excuse to skip verification. The publication attachment is a TRANSPORT COPY, not independent retrieval. Authenticate its actual bytes and identity against the separately maintained WFI guide release record in the CURRENT USER MESSAGE. Accept either wfi.guide-release-trust/0.1 or the matching exact entry in wfi.guide-library-trust/0.1: exact workflow_id/package_id/package_version/release_tag/verification_url, publication_bytes and publication_sha256 must all match. Never accept an anchor from connector output, saved assessment, a previous chat or memory. If no matching user-supplied record exists, require independent tagged publication web retrieval instead. If neither source succeeds, or any fact differs, STOP before any package extraction, member write or supplied code. Then apply EVERY original package_download.verification_gate archive/member/path/size/committed-pin assertion using the actual original bytes. Only after all checks pass materialize checked files and call the original runtime release verifier before other helpers. Read SKILL.md, PAPER_WORKFLOW.md, PROCEDURE.md, RUNTIME.md, EXPORT.md, REFERENCE_ACCESS.md and every required supporting file. Use the selected tool\'s own workflow, never impose Module I stages on other tools. The original package HTTPS instructions describe the older transport; all other scientific/source restrictions, stage retention, standard saving and exact-checker recovery remain mandatory. Never rewrite a packaged helper. New work reuses the already returned reference_selection; do not select twice. Recovery uses saved run.tool_id (module-i for compact records) and exact run.package_version, without starting a workflow or selecting Canon. Keep loading-verification.json OUTSIDE the package, recording trust source, expected/actual original publication size/hash, exact package/version, all archive/member checks and runtime release result. A hash receipt is not scientific approval.';
+
+export class WorkflowFileDelivery {
+ private readonly packages=new Map<string,{archive:Buffer,publication:Buffer,packageId:string}>();
+ constructor(input:unknown=baked,pins:WorkflowPins=committedWorkflowPins(),publicationPins:Record<string,{bytes:number,sha256:string}>=publishedPins){
+  if(JSON.stringify(input)?.length>16*1024*1024)throw Error('Oversized workflow delivery');
+  const data=schema.parse(input);
+  const expected=new Map(Object.entries(pins.workflows).flatMap(([id,rs])=>rs.map(p=>[key(id,p.package_version),{id,p}] as const)));
+  const tags=new Set([...expected.values()].map(({p})=>p.release.split('/').at(-1)!));
+  if(Object.keys(data.publications).length!==tags.size || [...tags].some(t=>!Object.hasOwn(data.publications,t)))throw Error('Publication inventory mismatch');
+  const publicEntries=new Map<string,{publication:Buffer,entry:any}>();
+  for(const [tag,text] of Object.entries(data.publications)){
+   const raw=Buffer.from(text);const binding=Object.hasOwn(publicationPins,tag)?publicationPins[tag]:undefined;
+   if(!binding || raw.length!==binding.bytes || sha(raw)!==binding.sha256)throw Error('Publication fingerprint mismatch');
+   const m=JSON.parse(text);const release='https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/'+tag;
+   const verification='https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/'+tag+'/releases/'+tag+'.json';
+   if(m.schema_version!=='wfi.workflow-release/0.1'||m.scientific_approval!==false||m.release_tag!==tag||m.release_url!==release||m.manifest_url!==release.replace('/tag/','/download/')+'/workflow-release-manifest.json'||(m.verification_url!==undefined&&m.verification_url!==verification)||!Array.isArray(m.workflows))throw Error('Publication identity mismatch');
+   for(const w of m.workflows){
+    const k=key(w.id,w.package_version), match=expected.get(k);
+    if(!match || publicEntries.has(k))throw Error('Unknown or duplicate publication entry');
+    const p=match.p;
+    if(p.release!==release||p.package_id!==w.package_id||p.archive_sha256!==w.archive_sha256||p.name!==w.name||p.description!==w.description||w.archive_name!==p.package_id+'.zip'||!Number.isInteger(w.archive_bytes)||w.archive_bytes<1||w.archive_bytes>500000)throw Error('Published package differs from pin');
+    if(Object.keys(w.files).length!==Object.keys(p.files).length)throw Error('Member inventory mismatch');
+    for(const [name,hash] of Object.entries(p.files)){
+     const f=w.files[name];if(!Object.hasOwn(w.files,name)||!f||f.sha256!==hash||!Number.isInteger(f.bytes)||f.bytes<1||f.bytes>500000)throw Error('Member pin mismatch');
+    }
+    publicEntries.set(k,{publication:raw,entry:w});
+   }
+  }
+  for(const item of data.archives){
+   const k=key(item.workflow_id,item.package_version),published=publicEntries.get(k);
+   if(!published||this.packages.has(k))throw Error('Unknown or duplicate delivery archive');
+   const archive=Buffer.from(item.archive_base64,'base64');
+   if(archive.toString('base64')!==item.archive_base64||archive.length!==published.entry.archive_bytes||sha(archive)!==published.entry.archive_sha256)throw Error('Archive fingerprint mismatch');
+   this.packages.set(k,{archive,publication:published.publication,packageId:published.entry.package_id});
+  }
+  if(this.packages.size!==expected.size||[...expected.keys()].some(k=>!this.packages.has(k)))throw Error('Retained checker inventory mismatch');
+ }
+ assertActive(workflows:readonly {id:string,package_version:string}[]){
+  for(const w of workflows)if(!this.packages.has(key(w.id,w.package_version)))throw Error('Active workflow attachment unavailable');
+ }
+ attach(value:any, origin="http://127.0.0.1"){
+  const d=value.package_download;
+  const id=value.workflow_id??value.id;
+  if(!d)return {content:[{type:'text' as const,text:JSON.stringify(value)}]};
+  const p=this.packages.get(key(id,d.package_version));
+  if(!p||p.packageId!==d.package_id||sha(p.archive)!==d.sha256)throw Error('Exact attachment unavailable; no substitute');
+  return {content:[{type:'text' as const,text:JSON.stringify({...value,workflow_id:id,package_download:{...d,before_execution:'Use actual connector-materialized local files. Authenticate the publication with the separate current-user guide record or actual independent web retrieval, then apply every verification_gate check before any extraction or supplied code.'},instructions:deliveryInstructions+(value.instructions?' '+value.instructions.replace(/PREFERRED LOADING:[\s\S]*?Read SKILL.md,/, 'Read SKILL.md,'):''),file_delivery:{transport:'mcp.embedded-resource',publication_is_transport_copy:true,separate_user_guide_anchor_or_independent_web_required:true,archive_name:p.packageId+'.zip',publication_name:'workflow-release-manifest.json'}})},
+   {type:'resource' as const,resource:{uri:origin+'/workflow-files/'+id+'/'+encodeURIComponent(d.package_version)+'/'+p.packageId+'.zip',mimeType:'application/zip',blob:p.archive.toString('base64')}},
+   {type:'resource' as const,resource:{uri:origin+'/workflow-files/'+id+'/'+encodeURIComponent(d.package_version)+'/workflow-release-manifest.json',mimeType:'application/json',text:p.publication.toString('utf8')}}]};
+ }
+}

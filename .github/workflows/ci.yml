@@ -39,16 +39,20 @@ jobs:
           docker run --rm --entrypoint node wfi-connector-check --input-type=module -e '
           import assert from "node:assert/strict";
           import {deploymentCatalogue} from "./dist/deployment-catalogue.js";
+          import {WorkflowFileDelivery} from "./dist/workflow-file-delivery.js";
           import {WorkflowCatalogue} from "./dist/workflow-mcp.js";
           import {committedWorkflowPins} from "./dist/workflow-pins.js";
           const pins=committedWorkflowPins();
           const catalogue=new WorkflowCatalogue(deploymentCatalogue(process.env),{pins});
           assert.equal(catalogue.list().workflows.length,10);
+          const delivery=new WorkflowFileDelivery();
+          delivery.assertActive(catalogue.list().workflows);
           let checkers=0;
           for(const [id,releases] of Object.entries(pins.workflows)) {
             assert.equal(catalogue.start(id).package_download.verification_gate.schema_version,"wfi.client-loading-gate/0.1");
             for(const release of releases) {
               assert.equal(catalogue.package(id,release.package_version).package_download.package_version,release.package_version);
+              assert.equal(delivery.attach(catalogue.package(id,release.package_version)).content.length,3);
               checkers++;
             }
           }

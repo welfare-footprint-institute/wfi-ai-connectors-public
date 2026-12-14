@@ -1,6 +1,7 @@
 /** Optional workflow delivery from an explicitly staged catalogue.
  * No paper input/storage, source discovery, installation, or scientific approval.
  */
+import type { WorkflowFileDelivery } from "./workflow-file-delivery.js";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -193,10 +194,10 @@ export class WorkflowCatalogue {
   }
 }
 
-export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCatalogue, references: AssessmentReferenceSessions) {
+export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCatalogue, references: AssessmentReferenceSessions, delivery?: WorkflowFileDelivery, origin?: string) {
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   const wrap = async (run: () => unknown | Promise<unknown>) => {
-    try { return { content: [{ type: "text" as const, text: JSON.stringify(await run()) }] }; }
+    try { const value = await run(); return delivery ? delivery.attach(value, origin) : { content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
     catch (error) { return { isError: true, content: [{ type: "text" as const,
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
@@ -208,7 +209,7 @@ export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCata
       return catalogue.package(input.workflow_id, input.package_version);
     }));
   server.registerTool("start_wfi_workflow", { title: "Start a WFI workflow",
-    description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. Prefer downloading its reviewed ZIP through package_download, verify the archive and all files against the independent publication and committed pins before code runs, then read the required local workflow files and Canon sections. No paper input or scientific approval.",
+    description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. When connector attachments are supplied, use their actual local ZIP/publication bytes and the separately supplied WFI guide record (or independent tagged web retrieval). Otherwise download its reviewed ZIP through package_download. Verify the archive and all files against the independent publication and committed pins before code runs, then read the required local workflow files and Canon sections. No paper input or scientific approval.",
     inputSchema: z.object({ workflow_id: z.string().min(1).max(80) }).strict(), annotations }, async ({ workflow_id }) => wrap(async () => {
       const workflow = catalogue.start(workflow_id);
       try { return { ...workflow, reference_selection: await references.start() }; }
