@@ -61,11 +61,12 @@ function packageDownload(pin: WorkflowPin) {
     manifest_url: pin.release.replace('/tag/', '/download/') + '/workflow-release-manifest.json',
     verification_url: 'https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/' + tag + '/releases/' + tag + '.json',
     root_directory: pin.package_id,
+    publication_fields: { workflow_id: "workflows[].id", package_id: "workflows[].package_id", package_version: "workflows[].package_version" },
     before_execution: 'Follow verification_gate BEFORE ANY extraction, including a temporary unzip to read instructions. Download actual ZIP/publication bytes with the product file/code tool; do not transcribe helpers or run a supplied bootstrap. Use ordinary standard-library operations and fail-closed assertions. Never use main/latest or substitute a newer package.',
     verification_gate: {
       schema_version: 'wfi.client-loading-gate/0.1',
       enforcement: 'Agent instructions, not server enforcement of actions inside the AI product. Server-side committed workflow pins remain mandatory.',
-      inspect_in_memory: 'Read ZIP members without extracting or writing them. Select only this exact package_id/package_version from the independently downloaded publication; reject missing or duplicate matches. Keep the complete downloaded publication on disk, but never print it or a prefix of it into context.',
+      inspect_in_memory: 'Read ZIP members without extracting or writing them. Publication entries use workflows[].id, NOT workflow_id: match that id to the selected workflow/tool ID and match the exact package_id/package_version from the authenticated publication; reject missing or duplicate matches. Keep the complete downloaded publication on disk, but never print it or a prefix of it into context.',
       download_storage: 'The unopened ZIP and original publication may be saved outside the package directory. The checks below precede every write of an extracted package member.',
       checks_before_any_package_write: [
         'Assert publication schema, exact tag/repository URLs and package identity agree with this descriptor. Assert archive size against publication and SHA-256 against BOTH publication and this descriptor.',
@@ -196,27 +197,27 @@ export class WorkflowCatalogue {
 
 export function registerWorkflowTools(server: McpServer, catalogue: WorkflowCatalogue, references: AssessmentReferenceSessions, delivery?: WorkflowFileDelivery, origin?: string) {
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
-  const wrap = async (run: () => unknown | Promise<unknown>) => {
-    try { const value = await run(); return delivery ? delivery.attach(value, origin) : { content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
+  const wrap = async (run: () => unknown | Promise<unknown>, mode: "attachments" | "https" = "https") => {
+    try { const value = await run(); return delivery && mode === "attachments" ? delivery.attach(value, origin) : { content: [{ type: "text" as const, text: JSON.stringify(value) }] }; }
     catch (error) { return { isError: true, content: [{ type: "text" as const,
       text: error instanceof Error ? error.message : "Workflow unavailable; no substitute selected" }] }; }
   };
   server.registerTool("list_wfi_workflows", { title: "Choose a WFI workflow",
     description: "For REOPENING a saved assessment, read its run record first. Set workflow_id to run.tool_id, NOT run.package_id or a package name/version prefix: neurophilosopher, not wfi-neurophilosopher. Module I compact records use module-i. Supply that workflow_id and the exact saved run.package_version to resolve the reviewed public ZIP/checker; do not start a workflow, select Canon or substitute latest. On an unknown workflow_id, recheck the saved tool ID and retry without changing package_version. For NEW assessments: Use FIRST when someone invokes WFI without choosing a specific workflow, including a bare WFI mention, greeting or request to get started. Show ALL available workflows immediately as a numbered menu with each name and short description, THEN ask them to choose by number or name. Do not ask them to name a workflow without showing the choices. Listing does not start an assessment or select Canon. Skip this menu if they already chose a specific workflow. No module installation or paper upload.",
-    inputSchema: z.object({ workflow_id: z.string().min(1).max(80).describe("Workflow/tool ID from saved run.tool_id (e.g. neurophilosopher), NOT run.package_id (e.g. wfi-neurophilosopher). Module I compact records use module-i. Omit for a new-assessment menu.").optional(), package_version: z.string().min(1).max(150).describe("Exact saved run.package_version; keep unchanged when correcting workflow_id. Supply both fields for recovery, neither for a new-assessment menu.").optional() }).strict(), annotations }, async input => wrap(() => {
+    inputSchema: z.object({ delivery_mode: z.enum(["attachments", "https"]).default("https").describe("Use attachments for ChatGPT with the verified guide prompt; https preserves the existing Claude/download route."), workflow_id: z.string().min(1).max(80).describe("Workflow/tool ID from saved run.tool_id (e.g. neurophilosopher), NOT run.package_id (e.g. wfi-neurophilosopher). Module I compact records use module-i. Omit for a new-assessment menu.").optional(), package_version: z.string().min(1).max(150).describe("Exact saved run.package_version; keep unchanged when correcting workflow_id. Supply both fields for recovery, neither for a new-assessment menu.").optional() }).strict(), annotations }, async input => wrap(() => {
       if (input.workflow_id === undefined && input.package_version === undefined) return catalogue.list();
       if (input.workflow_id === undefined || input.package_version === undefined) throw new Error("Both workflow_id and package_version are required for an exact package lookup");
       return catalogue.package(input.workflow_id, input.package_version);
-    }));
+    }, input.delivery_mode));
   server.registerTool("start_wfi_workflow", { title: "Start a WFI workflow",
-    description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. When connector attachments are supplied, use their actual local ZIP/publication bytes and the separately supplied WFI guide record (or independent tagged web retrieval). Otherwise download its reviewed ZIP through package_download. Verify the archive and all files against the independent publication and committed pins before code runs, then read the required local workflow files and Canon sections. No paper input or scientific approval.",
-    inputSchema: z.object({ workflow_id: z.string().min(1).max(80) }).strict(), annotations }, async ({ workflow_id }) => wrap(async () => {
+    description: "Start the selected workflow for a NEW assessment. Returns its exact file manifest and selects the latest published Canon once. Set delivery_mode=attachments for ChatGPT guide starts, or https for Claude/legacy download clients. When connector attachments are supplied, use their actual local ZIP/publication bytes and the separately supplied WFI guide record (or independent tagged web retrieval). Otherwise download its reviewed ZIP through package_download. Verify the archive and all files against the independent publication and committed pins before code runs, then read the required local workflow files and Canon sections. No paper input or scientific approval.",
+    inputSchema: z.object({ workflow_id: z.string().min(1).max(80), delivery_mode: z.enum(["attachments", "https"]).default("https").describe("attachments: host-materialized original files; https: original verified-download route for Claude/legacy clients") }).strict(), annotations }, async ({ workflow_id, delivery_mode }) => wrap(async () => {
       const workflow = catalogue.start(workflow_id);
       try { return { ...workflow, reference_selection: await references.start() }; }
       catch (error) { return { ...workflow, reference_selection: null,
         reference_error: error instanceof Error ? error.message : "References unavailable; no substitution",
         reference_limit: "Reference selection failed. Do not claim a complete scientific assessment or silently use model memory." }; }
-    }));
+    }, delivery_mode));
   server.registerTool("read_wfi_workflow_file", { title: "Read WFI workflow instructions or helper",
     description: "Read one bounded section of a selected workflow file, using the workflow_digest from start_wfi_workflow; follow next_read until null to get the whole file. Files include workflow instructions and code helpers; code files carry a pinned SHA-256 to check before running. Don't send paper text.",
     inputSchema: z.object({ workflow_id: z.string().min(1).max(80), workflow_digest: hash,

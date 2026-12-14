@@ -33,15 +33,20 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
  const client=new Client({name:'test',version:'0'});const [a,b]=InMemoryTransport.createLinkedPair();await Promise.all([server.connect(b),client.connect(a)]);
  try{
   expect((await client.callTool({name:'list_wfi_workflows',arguments:{}})).content).toHaveLength(1);
-  const exact:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:source.workflow.package_version}});
+  const exact:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:source.workflow.package_version,delivery_mode:'attachments'}});
   expect(start).not.toHaveBeenCalled();expect(exact.content).toHaveLength(3);
   expect(exact.content[1].resource.uri).toMatch(/^https:\/\/example.test\//);
   expect(Buffer.from(exact.content[1].resource.blob,'base64')).toEqual(Buffer.from(source.archive_base64,'base64'));
   expect(exact.content[2].resource.text).toBe(source.publication_text);
   expect(JSON.parse(exact.content[0].text).instructions).toContain('CURRENT USER MESSAGE');
+  expect(JSON.parse(exact.content[0].text).file_delivery.publication_field_mapping.workflow_id).toBe('workflows[].id');
+  const legacy:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:source.workflow.package_version}});
+  expect(legacy.content).toHaveLength(1);expect(JSON.parse(legacy.content[0].text).file_delivery).toBeUndefined();expect(start).not.toHaveBeenCalled();
   const wrong:any=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:'neurophilosopher',package_version:'latest'}});
   expect(wrong.isError).toBe(true);expect(wrong.content).toHaveLength(1);expect(start).not.toHaveBeenCalled();
-  const fresh:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
+  const fresh:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
   expect(fresh.content).toHaveLength(3);expect(start).toHaveBeenCalledTimes(1);
+  const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
+  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(2);
  }finally{await client.close();await server.close();}
 });

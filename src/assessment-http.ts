@@ -21,7 +21,7 @@ import { deploymentCatalogue } from './deployment-catalogue.js';
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.4.0";
+export const HTTP_VERSION = "0.4.1";
 const RAILWAY_HEALTHCHECK_HOST = "healthcheck.railway.app";
 const instructions = "WFI workflow pilot, for use with fictional data only; not scientific approval. " +
   "Use start_canon_assessment once at the start of an assessment and keep its selection_id and revision. " +
@@ -94,7 +94,7 @@ export async function startAssessmentHttp(opts: {
     if (req.method !== "POST") { send(405, { error: "not found or unsupported method" }); return; }
     if (active.size >= 16) { send(429, { error: "reference service busy; no selection changed" }); return; }
     const mcp = new McpServer({ name: opts.workflows ? "WFI workflow pilot" : "WFI public reference pilot", version: HTTP_VERSION },
-      { instructions: instructions + (opts.workflows ? workflowInstructions + (opts.delivery ? " Use connector file attachments as the default delivery route. Authenticate the original publication using the separate WFI guide record in the current user message or actual independent tagged web retrieval; all original member and committed-pin checks remain mandatory before code. The original HTTPS transport is fallback only." : "") : "") });
+      { instructions: instructions + (opts.workflows ? workflowInstructions + (opts.delivery ? " For ChatGPT with the verified guide prompt request delivery_mode=attachments. For Claude request delivery_mode=https, preserving its original verified-download route; HTTPS remains the backwards-compatible default. Authenticate the original publication using the separate WFI guide record in the current user message or actual independent tagged web retrieval; all original member and committed-pin checks remain mandatory before code. The original HTTPS transport remains the default for legacy callers and Claude; it is an explicit fallback for ChatGPT attachment mode." : "") : "") });
     active.add(mcp);
     registerAssessmentReferenceTools(mcp, sessions);
     if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions, opts.delivery, origin);

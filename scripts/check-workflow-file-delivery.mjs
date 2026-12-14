@@ -16,7 +16,7 @@ try{
  const menu=await client.callTool({name:'list_wfi_workflows',arguments:{}});assert.equal(menu.content.length,1);
  assert.equal(JSON.parse(menu.content[0].text).workflows.length,10);
  for(const [id,releases] of Object.entries(pins.workflows))for(const pin of releases){
-  const r=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version}});
+  const r=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version,delivery_mode:"attachments"}});
   assert.notEqual(r.isError,true);assert.equal(r.content.length,3);const info=JSON.parse(r.content[0].text);
   assert.equal(info.reference_selection,undefined);
   const zip=Buffer.from(r.content[1].resource.blob,'base64'),pub=Buffer.from(r.content[2].resource.text);
