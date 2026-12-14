@@ -8,7 +8,7 @@ const origin=process.argv[2];if(!origin)throw Error('Provide explicit test origi
 const pins=JSON.parse(readFileSync('src/workflow-pins.json','utf8'));
 const pubPins=JSON.parse(readFileSync('src/workflow-publication-pins.json','utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const client=new Client({name:'WFI shared delivery verification',version:'0.4.2'});
+const client=new Client({name:'WFI shared delivery verification',version:'0.4.3'});
 const results=[];
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(origin+'/mcp')));
@@ -26,6 +26,7 @@ try{
   assert.equal(zip.length,w.archive_bytes);
   const v=JSON.parse(r.content[3].resource.text);assert.equal(v.schema_version,'wfi.workflow-verification-input/0.1');
   assert.equal(v.workflow_id,id);assert.equal(v.package_download.package_id,pin.package_id);assert.equal(v.package_download.package_version,pin.package_version);assert.equal(v.package_download.sha256,pin.archive_sha256);assert.equal(v.package_download.release_url,pin.release);
+  assert.equal(v.package_download.url,pin.release.replace('/tag/','/download/')+'/'+pin.package_id+'.zip');assert.equal(v.package_download.manifest_url,pin.release.replace('/tag/','/download/')+'/workflow-release-manifest.json');assert.equal(v.package_download.verification_url,info.package_download.verification_url);assert.equal(v.package_download.root_directory,pin.package_id);
   assert.deepEqual(v.file_pins,info.file_pins);assert.deepEqual(Object.keys(v.file_pins).sort(),Object.keys(w.files).sort());
   for(const [name,binding] of Object.entries(w.files))assert.equal(info.file_pins[name].pinned_sha256,binding.sha256);
   results.push({workflow_id:id,package_version:pin.package_version,archive_bytes:zip.length,sha256:hash(zip),members:Object.keys(w.files).length});

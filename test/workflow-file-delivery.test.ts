@@ -43,6 +43,7 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   expect(verification.workflow_id).toBe('neurophilosopher');
   expect(verification.package_download.package_version).toBe(source.workflow.package_version);
   expect(verification.file_pins).toEqual(JSON.parse(exact.content[0].text).file_pins);
+  for(const field of ['url','manifest_url','verification_url','root_directory','release_url'])expect(verification.package_download[field]).toBe(JSON.parse(exact.content[0].text).package_download[field]);
   expect(JSON.parse(exact.content[0].text).instructions).toContain('NEVER manually transcribe');
   const mixed=JSON.parse(exact.content[0].text);mixed.file_pins['source.json'].pinned_sha256='0'.repeat(64);
   expect(()=>delivery.attach(mixed)).toThrow('Verification input pins differ');
@@ -51,7 +52,7 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   for(const mutate of [(d:any)=>delete d.file_pins,(d:any)=>d.file_pins=null,(d:any)=>delete d.file_pins['source.json']]){
    const missing=JSON.parse(exact.content[0].text);mutate(missing);expect(()=>delivery.attach(missing)).toThrow('Verification input pins differ');
   }
-  for(const mutate of [(d:any)=>d.package_download.root_directory='wfi-other',(d:any)=>d.package_download.release_url='https://example.test/other',(d:any)=>d.package_download.verification_url+='?other=1']){
+  for(const mutate of [(d:any)=>delete d.package_download.manifest_url,(d:any)=>delete d.package_download.url,(d:any)=>d.package_download.url='https://example.test/other.zip',(d:any)=>d.package_download.manifest_url='https://example.test/other.json',(d:any)=>d.package_download.root_directory='wfi-other',(d:any)=>d.package_download.release_url='https://example.test/other',(d:any)=>d.package_download.verification_url+='?other=1']){
    const wrong=JSON.parse(exact.content[0].text);mutate(wrong);expect(()=>delivery.attach(wrong)).toThrow('Verification input identity differs');
   }
   const wrongVersion=JSON.parse(exact.content[0].text);wrongVersion.package_download.package_version='wfi-neurophilosopher/absent';expect(()=>delivery.attach(wrongVersion)).toThrow('Exact attachment unavailable');

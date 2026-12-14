@@ -60,6 +60,10 @@ jobs:
               assert.equal(input.package_download.package_id,release.package_id);
               assert.equal(input.package_download.package_version,release.package_version);
               assert.equal(input.package_download.sha256,release.archive_sha256);
+              assert.equal(input.package_download.url,release.release.replace("/tag/","/download/")+"/"+release.package_id+".zip");
+              assert.equal(input.package_download.manifest_url,release.release.replace("/tag/","/download/")+"/workflow-release-manifest.json");
+              assert.equal(input.package_download.verification_url,catalogue.package(id,release.package_version).package_download.verification_url);
+              assert.equal(input.package_download.root_directory,release.package_id);
               assert.deepEqual(Object.keys(input.file_pins).sort(),Object.keys(release.files).sort());
               for(const [name,sha] of Object.entries(release.files)) assert.equal(input.file_pins[name].pinned_sha256,sha);
               checkers++;

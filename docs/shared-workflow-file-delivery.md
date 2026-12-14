@@ -1,6 +1,6 @@
 # Shared workflow file delivery
 
-The candidate HTTP 0.4.2 keeps the same five MCP tools, ten-tool menu, source
+The candidate HTTP 0.4.3 keeps the same five MCP tools, ten-tool menu, source
 policies and coherent Canon selection. Explicit `delivery_mode=attachments` returns the original public ZIP, publication
 and a data-only verification-input.json as standard embedded-resource attachments. HTTPS remains the backwards-compatible
 default for existing/Claude callers; the guide selects the appropriate mode.
@@ -61,3 +61,10 @@ restored production HTTPS connection recovered eight byte-identical files. These
 are separate observations, not an all-platform attachment or 0.4.2 acceptance claim.
 The operator-authorized temporary Free connection was restored. Production remains
 0.3.3; 0.4.2 requires review, staging tests and final acceptance before deployment.
+
+The subsequent new-assessment reopening test stopped safely because the data input
+omitted package_download.manifest_url. HTTP0.4.3 includes both original archive URL
+and manifest URL alongside the verification URL, checks their canonical identities
+against committed releases, and tests every retained version. This is a descriptor
+completeness fix; it neither changes original packages nor weakens URL checking.
+It needs fresh staging/native acceptance. Prior0.4.2 passes stay separate evidence.
