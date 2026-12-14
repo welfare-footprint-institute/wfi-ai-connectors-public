@@ -43,7 +43,9 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   expect(verification.workflow_id).toBe('neurophilosopher');
   expect(verification.package_download.package_version).toBe(source.workflow.package_version);
   expect(verification.file_pins).toEqual(JSON.parse(exact.content[0].text).file_pins);
-  for(const field of ['url','manifest_url','verification_url','root_directory','release_url'])expect(verification.package_download[field]).toBe(JSON.parse(exact.content[0].text).package_download[field]);
+  const originalDownload=JSON.parse(exact.content[0].text).package_download;
+  const scalarIdentity=Object.fromEntries(Object.entries(originalDownload).filter(([field,value])=>typeof value==='string'&&field!=='before_execution'));
+  expect(verification.package_download).toEqual(scalarIdentity);
   expect(JSON.parse(exact.content[0].text).instructions).toContain('NEVER manually transcribe');
   const mixed=JSON.parse(exact.content[0].text);mixed.file_pins['source.json'].pinned_sha256='0'.repeat(64);
   expect(()=>delivery.attach(mixed)).toThrow('Verification input pins differ');
