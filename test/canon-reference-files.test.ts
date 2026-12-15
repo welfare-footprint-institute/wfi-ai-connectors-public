@@ -81,6 +81,7 @@ it('serves one real MCP resource, rejects mixed/paper arguments before source fe
  const f=fixture(),server=await startAssessmentHttp({fetcher:f.fetcher}),client=new Client({name:'Canon file test',version:'0'});
  try{
   await client.connect(new StreamableHTTPClientTransport(new URL(server.origin+'/mcp')));
+  const guidance=client.getInstructions();expect(guidance).toContain('In the default sections mode');expect(guidance).toContain('explicitly selected ChatGPT files prototype');expect(guidance).toContain('SAME assistant turn');
   const start:any=await client.callTool({name:'start_canon_assessment',arguments:{}});const id=JSON.parse(start.content[0].text).selection_id;
   for(const extra of [{delivery_mode:'files',entry_ids:['terminology'],first_section:1},{delivery_mode:'files',entry_ids:['terminology'],entry_id:'terminology'},{delivery_mode:'sections',entry_ids:['terminology'],entry_id:'terminology',first_section:1},{delivery_mode:'files',entry_ids:['terminology'],paper:'NOT_ACCEPTED'},{entry_id:'terminology'}]){
    const wrong:any=await client.callTool({name:'read_canon_sections',arguments:{selection_id:id,...extra}});expect(wrong.isError).toBe(true);expect(wrong.content).toHaveLength(1);
