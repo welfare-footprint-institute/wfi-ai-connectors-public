@@ -175,6 +175,93 @@
     ],
     "affectmap": [
       {
+        "archive_sha256": "201386004a8060584219cc87b74abeecd5d46e2bcd62392207c713efd67fea2f",
+        "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "c44d4e6baf2ff652d874ee9c7a8274aa045a2711e43bd14e882f4c6d10578ffd",
+          "INPUT_CONTRACT.md": "908759ad24f43a92480fcdf930b53528baa4d21d4800a792a6c470e1433d2d0c",
+          "OUTPUT_CONTRACT.md": "7834b1edc885cff5b2d6ab5bedfe07a2df18b2e9e7224dfa39d0e81a0c5c6641",
+          "PAPER_WORKFLOW.md": "1272b79456389d439a724fc363cbf4b7a0186b320a2b29ccba56ee215a5845f2",
+          "PILOT_RELEASE.json": "da4eea15b05c82d33550549764a26c982902b7085443640f077782e396ca79f6",
+          "PROCEDURE.md": "183ff4b905eeab39a0dc5d506185ddfff11e1a111c220e20a128833d6d474a6a",
+          "REFERENCE_ACCESS.md": "aaba4dcee86ab60b5353cc46090662c164d1cd43bf1def30ebcb8236473a8324",
+          "RUNTIME.md": "9173e94159d3a15a3d2f0db5335ee1875da868159f32b0011e5dc74d3d0d2fb3",
+          "SKILL.md": "83ae0c39633668bd9990c77690cda1a7bc433f22c03b57e2965f2f1c3ba6baf3",
+          "knowledge/canon_reference_paths.md": "572931c3903b7d2315429da64c19e4ea5f77d0a66dd095f66769304fa6bd9fac",
+          "knowledge/failure_modes_and_safeguards.md": "71ba8370ca096364b2ac3bc069a081411f919bb303e9678a526e2c5323c7e726",
+          "knowledge/module_reference.md": "cb643fcd1340136d9a86f524d19ec82f269bd08851713fc38ab4aa2d6e56fe33",
+          "knowledge/step_02_introduction.md": "bf228291f1adf5fa242bd1c6edf54bbf6f47803c034c8cbb6f82ef3e781125e0",
+          "knowledge/step_03_methodology.md": "03317d649205f036d67ada1459f7dee623b1bf1d1b4c9a3fc6ceb31f4c8ee69c",
+          "knowledge/step_04_results.md": "33308e0d5595d61fc2e36dad65ba2adc22178ad502029ae7468edc2d4563d935",
+          "knowledge/step_05_discussion.md": "c3292f7ae99ca2ccd5e8069ed37cbbc8ded65630a549877783e499d7402f8843",
+          "practice_bundle.py": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a",
+          "release.json": "b55d75dfbbe2d3498398face14788fac462fba4c880b13fe7be41dd936befcbb",
+          "workflow_runtime.py": "0daacd68248fc1de50326e4cb5ce60af508a08a35b1871134023ba90451ffbe4"
+        },
+        "name": "AffectMap",
+        "package_id": "wfi-affectmap",
+        "package_version": "wfi-affectmap/0.1.8-pilot.7",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.3"
+      },
+      {
+        "archive_sha256": "dea68090ab342fed52ec3b4d153d5b96f9f7afdec267d925d9e2ba6e0e0f6c83",
+        "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "c44d4e6baf2ff652d874ee9c7a8274aa045a2711e43bd14e882f4c6d10578ffd",
+          "INPUT_CONTRACT.md": "908759ad24f43a92480fcdf930b53528baa4d21d4800a792a6c470e1433d2d0c",
+          "OUTPUT_CONTRACT.md": "7834b1edc885cff5b2d6ab5bedfe07a2df18b2e9e7224dfa39d0e81a0c5c6641",
+          "PAPER_WORKFLOW.md": "1272b79456389d439a724fc363cbf4b7a0186b320a2b29ccba56ee215a5845f2",
+          "PILOT_RELEASE.json": "248d19f1942ed3c7c5ed93fd9d0ef4110b938d1f31c38fa6da4d454a3cb70314",
+          "PROCEDURE.md": "183ff4b905eeab39a0dc5d506185ddfff11e1a111c220e20a128833d6d474a6a",
+          "REFERENCE_ACCESS.md": "aaba4dcee86ab60b5353cc46090662c164d1cd43bf1def30ebcb8236473a8324",
+          "RUNTIME.md": "88dc189caeb8fc02051dc94600944011e59e31df51d8c589e4dc0b2481276987",
+          "SKILL.md": "83ae0c39633668bd9990c77690cda1a7bc433f22c03b57e2965f2f1c3ba6baf3",
+          "knowledge/canon_reference_paths.md": "572931c3903b7d2315429da64c19e4ea5f77d0a66dd095f66769304fa6bd9fac",
+          "knowledge/failure_modes_and_safeguards.md": "71ba8370ca096364b2ac3bc069a081411f919bb303e9678a526e2c5323c7e726",
+          "knowledge/module_reference.md": "cb643fcd1340136d9a86f524d19ec82f269bd08851713fc38ab4aa2d6e56fe33",
+          "knowledge/step_02_introduction.md": "bf228291f1adf5fa242bd1c6edf54bbf6f47803c034c8cbb6f82ef3e781125e0",
+          "knowledge/step_03_methodology.md": "03317d649205f036d67ada1459f7dee623b1bf1d1b4c9a3fc6ceb31f4c8ee69c",
+          "knowledge/step_04_results.md": "33308e0d5595d61fc2e36dad65ba2adc22178ad502029ae7468edc2d4563d935",
+          "knowledge/step_05_discussion.md": "c3292f7ae99ca2ccd5e8069ed37cbbc8ded65630a549877783e499d7402f8843",
+          "practice_bundle.py": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a",
+          "release.json": "0792bae8fa53b2b33ac1326a48ccc4c41d87092af8a3301d725add8f87d918a8",
+          "workflow_runtime.py": "1add189a29c1e4a55fc1cb275cfb3cc8dd9f66bec8202cfd411502bf6680de3d"
+        },
+        "name": "AffectMap",
+        "package_id": "wfi-affectmap",
+        "package_version": "wfi-affectmap/0.1.7-pilot.6",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.2"
+      },
+      {
+        "archive_sha256": "14336a93ec6f5739243ac849e7f1e9ebf139d6a6a538935d0efd046b9405899f",
+        "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "c44d4e6baf2ff652d874ee9c7a8274aa045a2711e43bd14e882f4c6d10578ffd",
+          "INPUT_CONTRACT.md": "908759ad24f43a92480fcdf930b53528baa4d21d4800a792a6c470e1433d2d0c",
+          "OUTPUT_CONTRACT.md": "7834b1edc885cff5b2d6ab5bedfe07a2df18b2e9e7224dfa39d0e81a0c5c6641",
+          "PAPER_WORKFLOW.md": "1272b79456389d439a724fc363cbf4b7a0186b320a2b29ccba56ee215a5845f2",
+          "PILOT_RELEASE.json": "64dcdd675b1c0ae0c117ef409ea3b3fb45c52e09f482de35448439f36268d907",
+          "PROCEDURE.md": "183ff4b905eeab39a0dc5d506185ddfff11e1a111c220e20a128833d6d474a6a",
+          "REFERENCE_ACCESS.md": "aaba4dcee86ab60b5353cc46090662c164d1cd43bf1def30ebcb8236473a8324",
+          "RUNTIME.md": "101738e0c434c2414d142aa5e31d458124e78cc51d686f23a36250ac1dafd1ec",
+          "SKILL.md": "83ae0c39633668bd9990c77690cda1a7bc433f22c03b57e2965f2f1c3ba6baf3",
+          "knowledge/canon_reference_paths.md": "572931c3903b7d2315429da64c19e4ea5f77d0a66dd095f66769304fa6bd9fac",
+          "knowledge/failure_modes_and_safeguards.md": "71ba8370ca096364b2ac3bc069a081411f919bb303e9678a526e2c5323c7e726",
+          "knowledge/module_reference.md": "cb643fcd1340136d9a86f524d19ec82f269bd08851713fc38ab4aa2d6e56fe33",
+          "knowledge/step_02_introduction.md": "bf228291f1adf5fa242bd1c6edf54bbf6f47803c034c8cbb6f82ef3e781125e0",
+          "knowledge/step_03_methodology.md": "03317d649205f036d67ada1459f7dee623b1bf1d1b4c9a3fc6ceb31f4c8ee69c",
+          "knowledge/step_04_results.md": "33308e0d5595d61fc2e36dad65ba2adc22178ad502029ae7468edc2d4563d935",
+          "knowledge/step_05_discussion.md": "c3292f7ae99ca2ccd5e8069ed37cbbc8ded65630a549877783e499d7402f8843",
+          "practice_bundle.py": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a",
+          "release.json": "9081c3ede64a016ed62e1fe5108a590a6f4edb30c3cd53cbe0efd809cde8ecf5",
+          "workflow_runtime.py": "ea9dd39a5a7207b7cf74e1cead7a88af6e95555047b9c7b916b937426855287d"
+        },
+        "name": "AffectMap",
+        "package_id": "wfi-affectmap",
+        "package_version": "wfi-affectmap/0.1.6-pilot.5",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.1"
+      },
+      {
         "archive_sha256": "2c0ebe77321d0f9759cdfc4c9895bc900468f886df02732253574244c7c2c88b",
         "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
         "files": {
@@ -623,6 +710,72 @@
     ],
     "module-i": [
       {
+        "archive_sha256": "4d0c9cb05ac31917db1beb829d7c12778793b3f7b5b5b34349a191c17b0c3690",
+        "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "d1cdf0e32bc993b12b3e8c9e9940e647530687d5c517f8e41b79fcbf01c2d22d",
+          "FORMAT.md": "edc07bbd630fbba914123e75584b1304a2d1f27c6040dc89c7e825d3e0f6ae0c",
+          "PAPER_WORKFLOW.md": "d892b96a61f86dd77f5dd4e15f3e0521cae803181ac6c425b5aaabfb3a8fdc02",
+          "PILOT_RELEASE.json": "da4eea15b05c82d33550549764a26c982902b7085443640f077782e396ca79f6",
+          "PROCEDURE.md": "15357a7a843a8b0d968c6e803989bd688ad154309c6a48a2b5aafab6978862d9",
+          "REFERENCE_ACCESS.md": "2367e289b77ff14ce66f5549a4d9d35e46958775348fddeea50336246de21027",
+          "RUNTIME.md": "9173e94159d3a15a3d2f0db5335ee1875da868159f32b0011e5dc74d3d0d2fb3",
+          "SKILL.md": "37bfb6615d026cfc6593ea4984c913340e0749226d48e2f716bc8523fe5ad684",
+          "compact_bundle.py": "a706f55e79a908985e88f69726b1b45b4c8e5c2b30517f34e6b39d13a4eb1802",
+          "export_from_workflow.py": "2be8cd033b1613ac097d19588ca1aeee49f35cbb1a9b977184ac61b7f3f6c461",
+          "release.json": "5373b853216658e4befb28b982a1744c00dc5309d09dfeba4dd061892b6c298c",
+          "workflow_runtime.py": "0daacd68248fc1de50326e4cb5ce60af508a08a35b1871134023ba90451ffbe4"
+        },
+        "name": "Module I \u2014 Zootechnical Description",
+        "package_id": "wfi-module-i",
+        "package_version": "module-i-workflow-prototype-0.1.17-pilot.7",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.3"
+      },
+      {
+        "archive_sha256": "31fdb72c98d504768def382b57495f9a3dea3038a27e83f354ed78131babc11a",
+        "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "d1cdf0e32bc993b12b3e8c9e9940e647530687d5c517f8e41b79fcbf01c2d22d",
+          "FORMAT.md": "edc07bbd630fbba914123e75584b1304a2d1f27c6040dc89c7e825d3e0f6ae0c",
+          "PAPER_WORKFLOW.md": "d892b96a61f86dd77f5dd4e15f3e0521cae803181ac6c425b5aaabfb3a8fdc02",
+          "PILOT_RELEASE.json": "248d19f1942ed3c7c5ed93fd9d0ef4110b938d1f31c38fa6da4d454a3cb70314",
+          "PROCEDURE.md": "15357a7a843a8b0d968c6e803989bd688ad154309c6a48a2b5aafab6978862d9",
+          "REFERENCE_ACCESS.md": "2367e289b77ff14ce66f5549a4d9d35e46958775348fddeea50336246de21027",
+          "RUNTIME.md": "88dc189caeb8fc02051dc94600944011e59e31df51d8c589e4dc0b2481276987",
+          "SKILL.md": "37bfb6615d026cfc6593ea4984c913340e0749226d48e2f716bc8523fe5ad684",
+          "compact_bundle.py": "a706f55e79a908985e88f69726b1b45b4c8e5c2b30517f34e6b39d13a4eb1802",
+          "export_from_workflow.py": "2be8cd033b1613ac097d19588ca1aeee49f35cbb1a9b977184ac61b7f3f6c461",
+          "release.json": "2b2859ed946d77f1678ca39acf4dd9860b508d960a014628d04d6abe6b2361b0",
+          "workflow_runtime.py": "1add189a29c1e4a55fc1cb275cfb3cc8dd9f66bec8202cfd411502bf6680de3d"
+        },
+        "name": "Module I \u2014 Zootechnical Description",
+        "package_id": "wfi-module-i",
+        "package_version": "module-i-workflow-prototype-0.1.16-pilot.6",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.2"
+      },
+      {
+        "archive_sha256": "bccf5dc5837b997f73514a12c2f38e7d39777807b597c6cd1e8b74689c7505b5",
+        "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "d1cdf0e32bc993b12b3e8c9e9940e647530687d5c517f8e41b79fcbf01c2d22d",
+          "FORMAT.md": "edc07bbd630fbba914123e75584b1304a2d1f27c6040dc89c7e825d3e0f6ae0c",
+          "PAPER_WORKFLOW.md": "d892b96a61f86dd77f5dd4e15f3e0521cae803181ac6c425b5aaabfb3a8fdc02",
+          "PILOT_RELEASE.json": "64dcdd675b1c0ae0c117ef409ea3b3fb45c52e09f482de35448439f36268d907",
+          "PROCEDURE.md": "15357a7a843a8b0d968c6e803989bd688ad154309c6a48a2b5aafab6978862d9",
+          "REFERENCE_ACCESS.md": "2367e289b77ff14ce66f5549a4d9d35e46958775348fddeea50336246de21027",
+          "RUNTIME.md": "101738e0c434c2414d142aa5e31d458124e78cc51d686f23a36250ac1dafd1ec",
+          "SKILL.md": "37bfb6615d026cfc6593ea4984c913340e0749226d48e2f716bc8523fe5ad684",
+          "compact_bundle.py": "a706f55e79a908985e88f69726b1b45b4c8e5c2b30517f34e6b39d13a4eb1802",
+          "export_from_workflow.py": "2be8cd033b1613ac097d19588ca1aeee49f35cbb1a9b977184ac61b7f3f6c461",
+          "release.json": "95385509b53c342ffbfd6eeffc4de3dcca9f3489a9eb94df719f69b6ae69b166",
+          "workflow_runtime.py": "ea9dd39a5a7207b7cf74e1cead7a88af6e95555047b9c7b916b937426855287d"
+        },
+        "name": "Module I \u2014 Zootechnical Description",
+        "package_id": "wfi-module-i",
+        "package_version": "module-i-workflow-prototype-0.1.15-pilot.5",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.1"
+      },
+      {
         "archive_sha256": "865711a085c8b589ecd48448749edef6e52ec1ccdec65f03ecfb50a876e514b0",
         "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
         "files": {
@@ -639,7 +792,7 @@
           "release.json": "15efb3188a901638855d5519e7cddae9208464c065abcf1754174cce950236fc",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module I — Zootechnical Description",
+        "name": "Module I \u2014 Zootechnical Description",
         "package_id": "wfi-module-i",
         "package_version": "module-i-workflow-prototype-0.1.14-pilot.4",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-09.1"
@@ -661,7 +814,7 @@
           "release.json": "6285281bf2afc5c2e46d1337c5cceb2773b46385be4749019769dbb6e58c4005",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module I — Zootechnical Description",
+        "name": "Module I \u2014 Zootechnical Description",
         "package_id": "wfi-module-i",
         "package_version": "module-i-workflow-prototype-0.1.13-pilot.3",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.3"
@@ -683,7 +836,7 @@
           "release.json": "c9693c64787bfd248d468e79486f241e284b3c47a69210b3ee5e501d0940e8d0",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module I — Zootechnical Description",
+        "name": "Module I \u2014 Zootechnical Description",
         "package_id": "wfi-module-i",
         "package_version": "module-i-workflow-prototype-0.1.13-pilot.2",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.2"
@@ -704,7 +857,7 @@
           "release.json": "68eaeea29198b164b8d4a934a817495c795cd6a45317267d66c68ce1fdf761ce",
           "workflow_runtime.py": "c9750de2baab676c3ad84b3eaba4c5485e20b17c4ef2a60ae9376b12106df9c1"
         },
-        "name": "Module I — Zootechnical Description",
+        "name": "Module I \u2014 Zootechnical Description",
         "package_id": "wfi-module-i",
         "package_version": "module-i-workflow-prototype-0.1.12",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-baseline-2026-12-04.1"
@@ -726,7 +879,7 @@
           "release.json": "17284898459264ee5e0bbabec2cada05d536934935d379af319b18b7c013a612",
           "workflow_runtime.py": "0050f1b106fbc0fd6ab045546be6027d2a4abcb484a7f6815e49143278567705"
         },
-        "name": "Module I — Zootechnical Description",
+        "name": "Module I \u2014 Zootechnical Description",
         "package_id": "wfi-module-i",
         "package_version": "module-i-workflow-prototype-0.1.13-pilot.1",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.1"
@@ -754,7 +907,7 @@
           "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Epidemiology for Animal Welfare — existing public tool",
+        "name": "Epidemiology for Animal Welfare \u2014 existing public tool",
         "package_id": "wfi-module-iv-public",
         "package_version": "wfi-module-iv-public/0.1.3-pilot.4",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-09.1"
@@ -780,7 +933,7 @@
           "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Epidemiology for Animal Welfare — existing public tool",
+        "name": "Epidemiology for Animal Welfare \u2014 existing public tool",
         "package_id": "wfi-module-iv-public",
         "package_version": "wfi-module-iv-public/0.1.2-pilot.3",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.3"
@@ -806,7 +959,7 @@
           "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Epidemiology for Animal Welfare — existing public tool",
+        "name": "Epidemiology for Animal Welfare \u2014 existing public tool",
         "package_id": "wfi-module-iv-public",
         "package_version": "wfi-module-iv-public/0.1.2-pilot.2",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.2"
@@ -831,7 +984,7 @@
           "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
           "workflow_runtime.py": "c9750de2baab676c3ad84b3eaba4c5485e20b17c4ef2a60ae9376b12106df9c1"
         },
-        "name": "Epidemiology for Animal Welfare — existing public tool",
+        "name": "Epidemiology for Animal Welfare \u2014 existing public tool",
         "package_id": "wfi-module-iv-public",
         "package_version": "wfi-module-iv-public/0.1.1-private",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-baseline-2026-12-04.1"
@@ -857,7 +1010,7 @@
           "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
           "workflow_runtime.py": "0050f1b106fbc0fd6ab045546be6027d2a4abcb484a7f6815e49143278567705"
         },
-        "name": "Epidemiology for Animal Welfare — existing public tool",
+        "name": "Epidemiology for Animal Welfare \u2014 existing public tool",
         "package_id": "wfi-module-iv-public",
         "package_version": "wfi-module-iv-public/0.1.2-pilot.1",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.1"
@@ -888,7 +1041,7 @@
           "release.json": "a05094e7fab200dea3373b3a7e95afcd2af77f7799421ea6f29638e3488785e1",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module IV — Epidemiological Review test bed",
+        "name": "Module IV \u2014 Epidemiological Review test bed",
         "package_id": "wfi-module-iv-testbed",
         "package_version": "wfi-module-iv-testbed/0.1.5-pilot.4",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-09.1"
@@ -917,7 +1070,7 @@
           "release.json": "e660fe351413bbaaad9cf2dfd3e4bec65ed10440fbbedcc451c36f283b6e63d8",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module IV — Epidemiological Review test bed",
+        "name": "Module IV \u2014 Epidemiological Review test bed",
         "package_id": "wfi-module-iv-testbed",
         "package_version": "wfi-module-iv-testbed/0.1.4-pilot.3",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.3"
@@ -946,7 +1099,7 @@
           "release.json": "8fa6b1556a1fc7861f56a619b0ae04219bcb9e6228a31c76f9b9c3ecbc2b8ef7",
           "workflow_runtime.py": "377759a282f1f447610a5f415df527c8c01d0aa403c745bca93dcc4ef70e881f"
         },
-        "name": "Module IV — Epidemiological Review test bed",
+        "name": "Module IV \u2014 Epidemiological Review test bed",
         "package_id": "wfi-module-iv-testbed",
         "package_version": "wfi-module-iv-testbed/0.1.4-pilot.2",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.2"
@@ -974,7 +1127,7 @@
           "release.json": "5a943eb9fef9756ee36c503f3f159af831d4964473d5b45c78021711477516a2",
           "workflow_runtime.py": "c9750de2baab676c3ad84b3eaba4c5485e20b17c4ef2a60ae9376b12106df9c1"
         },
-        "name": "Module IV — Epidemiological Review test bed",
+        "name": "Module IV \u2014 Epidemiological Review test bed",
         "package_id": "wfi-module-iv-testbed",
         "package_version": "wfi-module-iv-testbed/0.1.3-private",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-baseline-2026-12-04.1"
@@ -1003,7 +1156,7 @@
           "release.json": "d9d1952bbdcf0c6ff73da9bc348a52a819facf2e424f327c0f62f7b204b9724d",
           "workflow_runtime.py": "0050f1b106fbc0fd6ab045546be6027d2a4abcb484a7f6815e49143278567705"
         },
-        "name": "Module IV — Epidemiological Review test bed",
+        "name": "Module IV \u2014 Epidemiological Review test bed",
         "package_id": "wfi-module-iv-testbed",
         "package_version": "wfi-module-iv-testbed/0.1.4-pilot.1",
         "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-07.1"

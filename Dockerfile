@@ -14,7 +14,7 @@ RUN npm run typecheck && npm test \
     && python3 -m unittest discover -s test -p 'test_*.py'
 RUN python3 scripts/build-pilot-catalogue.py \
     --manifest releases/workflow-pilot-2026-12-07.3.json \
-    --manifest releases/workflow-pilot-2026-12-10.2.json --output /tmp/catalogue.json \
+    --manifest releases/workflow-pilot-2026-12-10.2.json --manifest releases/workflow-pilot-2026-12-15.3.json --active-versions src/active-workflow-versions.json --output /tmp/catalogue.json \
     && cp /tmp/catalogue.json src/deployment-catalogue.json \
     && python3 scripts/build-workflow-delivery.py --output /tmp/delivery.json \
     && cp /tmp/delivery.json src/workflow-delivery-assets.json && npm run build

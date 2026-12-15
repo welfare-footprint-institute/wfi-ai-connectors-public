@@ -1,0 +1,159 @@
+{
+  "manifest_url": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/download/workflow-pilot-2026-12-15.3/workflow-release-manifest.json",
+  "release_tag": "workflow-pilot-2026-12-15.3",
+  "release_url": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.3",
+  "schema_version": "wfi.workflow-release/0.1",
+  "scientific_approval": false,
+  "stage": "pilot",
+  "verification_url": "https://raw.githubusercontent.com/welfare-footprint-institute/wfi-ai-connectors-public/workflow-pilot-2026-12-15.3/releases/workflow-pilot-2026-12-15.3.json",
+  "workflows": [
+    {
+      "archive_bytes": 54243,
+      "archive_name": "wfi-module-i.zip",
+      "archive_sha256": "4d0c9cb05ac31917db1beb829d7c12778793b3f7b5b5b34349a191c17b0c3690",
+      "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
+      "files": {
+        "EXPORT.md": {
+          "bytes": 7105,
+          "sha256": "d1cdf0e32bc993b12b3e8c9e9940e647530687d5c517f8e41b79fcbf01c2d22d"
+        },
+        "FORMAT.md": {
+          "bytes": 10656,
+          "sha256": "edc07bbd630fbba914123e75584b1304a2d1f27c6040dc89c7e825d3e0f6ae0c"
+        },
+        "PAPER_WORKFLOW.md": {
+          "bytes": 6991,
+          "sha256": "d892b96a61f86dd77f5dd4e15f3e0521cae803181ac6c425b5aaabfb3a8fdc02"
+        },
+        "PILOT_RELEASE.json": {
+          "bytes": 697,
+          "sha256": "da4eea15b05c82d33550549764a26c982902b7085443640f077782e396ca79f6"
+        },
+        "PROCEDURE.md": {
+          "bytes": 15587,
+          "sha256": "15357a7a843a8b0d968c6e803989bd688ad154309c6a48a2b5aafab6978862d9"
+        },
+        "REFERENCE_ACCESS.md": {
+          "bytes": 9576,
+          "sha256": "2367e289b77ff14ce66f5549a4d9d35e46958775348fddeea50336246de21027"
+        },
+        "RUNTIME.md": {
+          "bytes": 16848,
+          "sha256": "9173e94159d3a15a3d2f0db5335ee1875da868159f32b0011e5dc74d3d0d2fb3"
+        },
+        "SKILL.md": {
+          "bytes": 2602,
+          "sha256": "37bfb6615d026cfc6593ea4984c913340e0749226d48e2f716bc8523fe5ad684"
+        },
+        "compact_bundle.py": {
+          "bytes": 33950,
+          "sha256": "a706f55e79a908985e88f69726b1b45b4c8e5c2b30517f34e6b39d13a4eb1802"
+        },
+        "export_from_workflow.py": {
+          "bytes": 5619,
+          "sha256": "2be8cd033b1613ac097d19588ca1aeee49f35cbb1a9b977184ac61b7f3f6c461"
+        },
+        "release.json": {
+          "bytes": 5567,
+          "sha256": "5373b853216658e4befb28b982a1744c00dc5309d09dfeba4dd061892b6c298c"
+        },
+        "workflow_runtime.py": {
+          "bytes": 39546,
+          "sha256": "0daacd68248fc1de50326e4cb5ce60af508a08a35b1871134023ba90451ffbe4"
+        }
+      },
+      "id": "module-i",
+      "name": "Module I — Zootechnical Description",
+      "package_id": "wfi-module-i",
+      "package_version": "module-i-workflow-prototype-0.1.17-pilot.7"
+    },
+    {
+      "archive_bytes": 57569,
+      "archive_name": "wfi-affectmap.zip",
+      "archive_sha256": "201386004a8060584219cc87b74abeecd5d46e2bcd62392207c713efd67fea2f",
+      "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
+      "files": {
+        "EXPORT.md": {
+          "bytes": 5783,
+          "sha256": "c44d4e6baf2ff652d874ee9c7a8274aa045a2711e43bd14e882f4c6d10578ffd"
+        },
+        "INPUT_CONTRACT.md": {
+          "bytes": 818,
+          "sha256": "908759ad24f43a92480fcdf930b53528baa4d21d4800a792a6c470e1433d2d0c"
+        },
+        "OUTPUT_CONTRACT.md": {
+          "bytes": 1267,
+          "sha256": "7834b1edc885cff5b2d6ab5bedfe07a2df18b2e9e7224dfa39d0e81a0c5c6641"
+        },
+        "PAPER_WORKFLOW.md": {
+          "bytes": 7034,
+          "sha256": "1272b79456389d439a724fc363cbf4b7a0186b320a2b29ccba56ee215a5845f2"
+        },
+        "PILOT_RELEASE.json": {
+          "bytes": 697,
+          "sha256": "da4eea15b05c82d33550549764a26c982902b7085443640f077782e396ca79f6"
+        },
+        "PROCEDURE.md": {
+          "bytes": 7377,
+          "sha256": "183ff4b905eeab39a0dc5d506185ddfff11e1a111c220e20a128833d6d474a6a"
+        },
+        "REFERENCE_ACCESS.md": {
+          "bytes": 9629,
+          "sha256": "aaba4dcee86ab60b5353cc46090662c164d1cd43bf1def30ebcb8236473a8324"
+        },
+        "RUNTIME.md": {
+          "bytes": 16848,
+          "sha256": "9173e94159d3a15a3d2f0db5335ee1875da868159f32b0011e5dc74d3d0d2fb3"
+        },
+        "SKILL.md": {
+          "bytes": 5268,
+          "sha256": "83ae0c39633668bd9990c77690cda1a7bc433f22c03b57e2965f2f1c3ba6baf3"
+        },
+        "knowledge/canon_reference_paths.md": {
+          "bytes": 1367,
+          "sha256": "572931c3903b7d2315429da64c19e4ea5f77d0a66dd095f66769304fa6bd9fac"
+        },
+        "knowledge/failure_modes_and_safeguards.md": {
+          "bytes": 1991,
+          "sha256": "71ba8370ca096364b2ac3bc069a081411f919bb303e9678a526e2c5323c7e726"
+        },
+        "knowledge/module_reference.md": {
+          "bytes": 4048,
+          "sha256": "cb643fcd1340136d9a86f524d19ec82f269bd08851713fc38ab4aa2d6e56fe33"
+        },
+        "knowledge/step_02_introduction.md": {
+          "bytes": 5529,
+          "sha256": "bf228291f1adf5fa242bd1c6edf54bbf6f47803c034c8cbb6f82ef3e781125e0"
+        },
+        "knowledge/step_03_methodology.md": {
+          "bytes": 4991,
+          "sha256": "03317d649205f036d67ada1459f7dee623b1bf1d1b4c9a3fc6ceb31f4c8ee69c"
+        },
+        "knowledge/step_04_results.md": {
+          "bytes": 5217,
+          "sha256": "33308e0d5595d61fc2e36dad65ba2adc22178ad502029ae7468edc2d4563d935"
+        },
+        "knowledge/step_05_discussion.md": {
+          "bytes": 5807,
+          "sha256": "c3292f7ae99ca2ccd5e8069ed37cbbc8ded65630a549877783e499d7402f8843"
+        },
+        "practice_bundle.py": {
+          "bytes": 17756,
+          "sha256": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a"
+        },
+        "release.json": {
+          "bytes": 9928,
+          "sha256": "b55d75dfbbe2d3498398face14788fac462fba4c880b13fe7be41dd936befcbb"
+        },
+        "workflow_runtime.py": {
+          "bytes": 39546,
+          "sha256": "0daacd68248fc1de50326e4cb5ce60af508a08a35b1871134023ba90451ffbe4"
+        }
+      },
+      "id": "affectmap",
+      "name": "AffectMap",
+      "package_id": "wfi-affectmap",
+      "package_version": "wfi-affectmap/0.1.8-pilot.7"
+    }
+  ]
+}

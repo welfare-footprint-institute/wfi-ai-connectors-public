@@ -179,3 +179,24 @@ class ReleaseAssetsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Duplicate active workflow'):
                 catalogue_builder.build([self.file,self.file,path],self.pins,duplicate)
             self.assertFalse(duplicate.exists())
+
+    def test_explicit_active_version_replaces_one_tool_without_rewriting_old_publication(self):
+        import copy
+        new=copy.deepcopy(self.manifest);new['release_tag']='v0.2';new['release_url']=new['release_url'].replace('/v0.1','/v0.2')
+        new['manifest_url']=new['manifest_url'].replace('/v0.1/','/v0.2/');new['workflows'][0]['package_version']='0.2-pilot.1'
+        path=self.root/'next.json';path.write_text(json.dumps(new));assets=self.root/'next-assets';assets.mkdir()
+        for p in self.assets.iterdir():
+            if p.name!='SHA256SUMS':(assets/p.name).write_bytes(path.read_bytes() if p.name=='workflow-release-manifest.json' else p.read_bytes())
+        (assets/'SHA256SUMS').write_text(''.join(sha(p.read_bytes())+'  '+p.name+'\n' for p in sorted(assets.iterdir())))
+        pins=json.loads(self.pins.read_text());pin=copy.deepcopy(pins['workflows']['invented'][0]);pin.update(package_version='0.2-pilot.1',release=new['release_url']);pins['workflows']['invented'].insert(0,pin);self.pins.write_text(json.dumps(pins))
+        selected=self.root/'active.json';selected.write_text(json.dumps({'invented':'0.2-pilot.1'}))
+        def fetched(url,timeout):return io.BytesIO(((assets if '/v0.2/' in url else self.assets)/url.rsplit('/',1)[1]).read_bytes())
+        with patch.object(catalogue_builder.published,'urlopen',side_effect=fetched):
+            out=self.root/'selected.json';catalogue_builder.build([self.file,path],self.pins,out,selected)
+            self.assertEqual(json.loads(out.read_text())['workflows'][0]['package_version'],'0.2-pilot.1')
+            for i,versions in enumerate([{'invented':'missing'}, {'unknown':'0.2-pilot.1'}, {'invented':True}]):
+                selected.write_text(json.dumps(versions));output=self.root/('bad'+str(i))
+                with self.assertRaises(ValueError):catalogue_builder.build([self.file,path],self.pins,output,selected)
+                self.assertFalse(output.exists())
+            selected.write_text(json.dumps({'invented':'0.2-pilot.1'}))
+            with self.assertRaisesRegex(ValueError,'Duplicate active'):catalogue_builder.build([self.file,path,path],self.pins,self.root/'duplicate-selected',selected)
