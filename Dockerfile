@@ -15,7 +15,9 @@ RUN npm run typecheck && npm test \
 RUN python3 scripts/build-pilot-catalogue.py \
     --manifest releases/workflow-pilot-2026-12-07.3.json \
     --manifest releases/workflow-pilot-2026-12-10.2.json --output /tmp/catalogue.json \
-    && cp /tmp/catalogue.json src/deployment-catalogue.json && npm run build
+    && cp /tmp/catalogue.json src/deployment-catalogue.json \
+    && python3 scripts/build-workflow-delivery.py --output /tmp/delivery.json \
+    && cp /tmp/delivery.json src/workflow-delivery-assets.json && npm run build
 
 # Runtime stage: production dependencies and compiled output only.
 FROM node:22-alpine

@@ -39,19 +39,43 @@ jobs:
           docker run --rm --entrypoint node wfi-connector-check --input-type=module -e '
           import assert from "node:assert/strict";
           import {deploymentCatalogue} from "./dist/deployment-catalogue.js";
+          import {WorkflowFileDelivery} from "./dist/workflow-file-delivery.js";
           import {WorkflowCatalogue} from "./dist/workflow-mcp.js";
           import {committedWorkflowPins} from "./dist/workflow-pins.js";
           const pins=committedWorkflowPins();
           const catalogue=new WorkflowCatalogue(deploymentCatalogue(process.env),{pins});
           assert.equal(catalogue.list().workflows.length,10);
-          let checkers=0;
+          const delivery=new WorkflowFileDelivery();
+          delivery.assertActive(catalogue.list().workflows);
+          let checkers=0, attachedCheckers=0;
           for(const [id,releases] of Object.entries(pins.workflows)) {
             assert.equal(catalogue.start(id).package_download.verification_gate.schema_version,"wfi.client-loading-gate/0.1");
             for(const release of releases) {
               assert.equal(catalogue.package(id,release.package_version).package_download.package_version,release.package_version);
               checkers++;
+              if(!delivery.allows(id)) {
+                assert.throws(()=>delivery.attach(catalogue.package(id,release.package_version)),/not enabled/);
+                continue;
+              }
+              const attached=delivery.attach(catalogue.package(id,release.package_version));
+              assert.equal(attached.content.length,4);
+              const input=JSON.parse(attached.content[3].resource.text);
+              assert.equal(input.schema_version,"wfi.workflow-verification-input/0.1");
+              assert.equal(input.workflow_id,id);
+              assert.equal(input.package_download.package_id,release.package_id);
+              assert.equal(input.package_download.package_version,release.package_version);
+              assert.equal(input.package_download.sha256,release.archive_sha256);
+              assert.equal(input.package_download.url,release.release.replace("/tag/","/download/")+"/"+release.package_id+".zip");
+              assert.equal(input.package_download.manifest_url,release.release.replace("/tag/","/download/")+"/workflow-release-manifest.json");
+              assert.equal(input.package_download.verification_url,catalogue.package(id,release.package_version).package_download.verification_url);
+              assert.equal(input.package_download.root_directory,release.package_id);
+              assert.deepEqual(Object.keys(input.file_pins).sort(),Object.keys(release.files).sort());
+              for(const [name,sha] of Object.entries(release.files)) assert.equal(input.file_pins[name].pinned_sha256,sha);
+              attachedCheckers++;
             }
           }
           assert.equal(checkers,46);
+          assert.equal(attachedCheckers,11);
+          assert.deepEqual(delivery.enabledWorkflowIds,["neurophilosopher","research-robustness","impact-assessment"]);
           assert.throws(()=>deploymentCatalogue({...process.env,WFI_WORKFLOW_CATALOGUE_GZIP_BASE64:"blocked-canary"}));
-          console.log("Production image: ten workflows, 46 exact checkers, overrides rejected");'
+          console.log("Production image: ten workflows, 46 exact checkers, 11 selected attachment checkers, overrides rejected");'
