@@ -175,6 +175,35 @@
     ],
     "affectmap": [
       {
+        "archive_sha256": "dea68090ab342fed52ec3b4d153d5b96f9f7afdec267d925d9e2ba6e0e0f6c83",
+        "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "c44d4e6baf2ff652d874ee9c7a8274aa045a2711e43bd14e882f4c6d10578ffd",
+          "INPUT_CONTRACT.md": "908759ad24f43a92480fcdf930b53528baa4d21d4800a792a6c470e1433d2d0c",
+          "OUTPUT_CONTRACT.md": "7834b1edc885cff5b2d6ab5bedfe07a2df18b2e9e7224dfa39d0e81a0c5c6641",
+          "PAPER_WORKFLOW.md": "1272b79456389d439a724fc363cbf4b7a0186b320a2b29ccba56ee215a5845f2",
+          "PILOT_RELEASE.json": "248d19f1942ed3c7c5ed93fd9d0ef4110b938d1f31c38fa6da4d454a3cb70314",
+          "PROCEDURE.md": "183ff4b905eeab39a0dc5d506185ddfff11e1a111c220e20a128833d6d474a6a",
+          "REFERENCE_ACCESS.md": "aaba4dcee86ab60b5353cc46090662c164d1cd43bf1def30ebcb8236473a8324",
+          "RUNTIME.md": "88dc189caeb8fc02051dc94600944011e59e31df51d8c589e4dc0b2481276987",
+          "SKILL.md": "83ae0c39633668bd9990c77690cda1a7bc433f22c03b57e2965f2f1c3ba6baf3",
+          "knowledge/canon_reference_paths.md": "572931c3903b7d2315429da64c19e4ea5f77d0a66dd095f66769304fa6bd9fac",
+          "knowledge/failure_modes_and_safeguards.md": "71ba8370ca096364b2ac3bc069a081411f919bb303e9678a526e2c5323c7e726",
+          "knowledge/module_reference.md": "cb643fcd1340136d9a86f524d19ec82f269bd08851713fc38ab4aa2d6e56fe33",
+          "knowledge/step_02_introduction.md": "bf228291f1adf5fa242bd1c6edf54bbf6f47803c034c8cbb6f82ef3e781125e0",
+          "knowledge/step_03_methodology.md": "03317d649205f036d67ada1459f7dee623b1bf1d1b4c9a3fc6ceb31f4c8ee69c",
+          "knowledge/step_04_results.md": "33308e0d5595d61fc2e36dad65ba2adc22178ad502029ae7468edc2d4563d935",
+          "knowledge/step_05_discussion.md": "c3292f7ae99ca2ccd5e8069ed37cbbc8ded65630a549877783e499d7402f8843",
+          "practice_bundle.py": "e19abdfda8db017f2cd32bd4600064d290841efba662d02cd98568d67f80168a",
+          "release.json": "0792bae8fa53b2b33ac1326a48ccc4c41d87092af8a3301d725add8f87d918a8",
+          "workflow_runtime.py": "1add189a29c1e4a55fc1cb275cfb3cc8dd9f66bec8202cfd411502bf6680de3d"
+        },
+        "name": "AffectMap",
+        "package_id": "wfi-affectmap",
+        "package_version": "wfi-affectmap/0.1.7-pilot.6",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.2"
+      },
+      {
         "archive_sha256": "14336a93ec6f5739243ac849e7f1e9ebf139d6a6a538935d0efd046b9405899f",
         "description": "Guide an evidence-linked inventory of candidate Biological Consequences and their circumstances. Use for Module II inventory work; intensity and epidemiological estimates belong elsewhere. Experimental pilot; scientific review pending.",
         "files": {
@@ -651,6 +680,28 @@
       }
     ],
     "module-i": [
+      {
+        "archive_sha256": "31fdb72c98d504768def382b57495f9a3dea3038a27e83f354ed78131babc11a",
+        "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",
+        "files": {
+          "EXPORT.md": "d1cdf0e32bc993b12b3e8c9e9940e647530687d5c517f8e41b79fcbf01c2d22d",
+          "FORMAT.md": "edc07bbd630fbba914123e75584b1304a2d1f27c6040dc89c7e825d3e0f6ae0c",
+          "PAPER_WORKFLOW.md": "d892b96a61f86dd77f5dd4e15f3e0521cae803181ac6c425b5aaabfb3a8fdc02",
+          "PILOT_RELEASE.json": "248d19f1942ed3c7c5ed93fd9d0ef4110b938d1f31c38fa6da4d454a3cb70314",
+          "PROCEDURE.md": "15357a7a843a8b0d968c6e803989bd688ad154309c6a48a2b5aafab6978862d9",
+          "REFERENCE_ACCESS.md": "2367e289b77ff14ce66f5549a4d9d35e46958775348fddeea50336246de21027",
+          "RUNTIME.md": "88dc189caeb8fc02051dc94600944011e59e31df51d8c589e4dc0b2481276987",
+          "SKILL.md": "37bfb6615d026cfc6593ea4984c913340e0749226d48e2f716bc8523fe5ad684",
+          "compact_bundle.py": "a706f55e79a908985e88f69726b1b45b4c8e5c2b30517f34e6b39d13a4eb1802",
+          "export_from_workflow.py": "2be8cd033b1613ac097d19588ca1aeee49f35cbb1a9b977184ac61b7f3f6c461",
+          "release.json": "2b2859ed946d77f1678ca39acf4dd9860b508d960a014628d04d6abe6b2361b0",
+          "workflow_runtime.py": "1add189a29c1e4a55fc1cb275cfb3cc8dd9f66bec8202cfd411502bf6680de3d"
+        },
+        "name": "Module I \u2014 Zootechnical Description",
+        "package_id": "wfi-module-i",
+        "package_version": "module-i-workflow-prototype-0.1.16-pilot.6",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-15.2"
+      },
       {
         "archive_sha256": "bccf5dc5837b997f73514a12c2f38e7d39777807b597c6cd1e8b74689c7505b5",
         "description": "Describe animal systems, trajectories, phases and conditions. Experimental pilot; scientific review pending.",

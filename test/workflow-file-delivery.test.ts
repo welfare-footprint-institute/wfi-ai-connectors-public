@@ -28,7 +28,8 @@ it('rejects missing baked delivery, tampered original bytes, fake publications a
 it('integrates five existing tools: listing has no attachments, exact recovery has real files and no Canon, new start selects once',async()=>{
  const {pins,input}=fixture();const delivery=new WorkflowFileDelivery(input,pins);
  const catalogue=new WorkflowCatalogue({schema_version:'wfi.workflow-catalogue/0.1',workflows:[source.workflow]},{pins});
- const start=vi.fn(async()=>({selection_id:'fixture'}));
+ const originalSelection={selection_id:'fixture',revision:'a'.repeat(40),entries:[],catalogue:{access_policy:{retention:'limited'},bundles:[]}};
+ const start=vi.fn(async()=>structuredClone(originalSelection));
  const server=new McpServer({name:'shared delivery',version:'0'});registerWorkflowTools(server,catalogue,{start} as unknown as AssessmentReferenceSessions,delivery,'https://example.test');
  const client=new Client({name:'test',version:'0'});const [a,b]=InMemoryTransport.createLinkedPair();await Promise.all([server.connect(b),client.connect(a)]);
  try{
@@ -39,7 +40,7 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   expect(Buffer.from(exact.content[1].resource.blob,'base64')).toEqual(Buffer.from(source.archive_base64,'base64'));
   expect(exact.content[2].resource.text).toBe(source.publication_text);
   const verification=JSON.parse(exact.content[3].resource.text);
-  expect(verification.schema_version).toBe('wfi.workflow-verification-input/0.1');
+  expect(verification.schema_version).toBe('wfi.workflow-verification-input/0.1');expect(verification.reference_selection).toBeUndefined();
   expect(verification.workflow_id).toBe('neurophilosopher');
   expect(verification.package_download.package_version).toBe(source.workflow.package_version);
   expect(verification.file_pins).toEqual(JSON.parse(exact.content[0].text).file_pins);
@@ -67,7 +68,16 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   expect(wrong.isError).toBe(true);expect(wrong.content).toHaveLength(1);expect(start).not.toHaveBeenCalled();
   const fresh:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
   expect(fresh.content).toHaveLength(4);expect(start).toHaveBeenCalledTimes(1);
+  const original=JSON.parse(fresh.content[0].text);const actualInput=JSON.parse(fresh.content[3].resource.text);
+  expect(actualInput.reference_selection).toEqual(originalSelection);expect(actualInput.reference_selection).toEqual(original.reference_selection);
+  const changed=structuredClone(original);changed.reference_selection=null;expect(()=>delivery.attach(changed)).toThrow('Original start selection unavailable');
+  const oversized=structuredClone(original);oversized.reference_selection.large='x'.repeat(1024*1024);expect(()=>delivery.attach(oversized)).toThrow('exceeds delivery limit');
+  start.mockResolvedValueOnce({...originalSelection,selection_id:'different-start'});
+  const another:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
+  expect(another.content[3].resource.uri).not.toBe(fresh.content[3].resource.uri);
+  expect(another.content[1].resource.uri).toBe(fresh.content[1].resource.uri);
+  expect(JSON.parse(another.content[3].resource.text).reference_selection.selection_id).toBe('different-start');
   const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
-  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(2);
+  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(3);
  }finally{await client.close();await server.close();}
 });
