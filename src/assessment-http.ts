@@ -21,11 +21,11 @@ import { deploymentCatalogue } from './deployment-catalogue.js';
 export const PUBLIC_REPOSITORY = {
   organization: "welfare-footprint-institute", repository: "wfi-scientific-canon-public", branch: "main",
 };
-export const HTTP_VERSION = "0.4.3";
+export const HTTP_VERSION = "0.5.1";
 const RAILWAY_HEALTHCHECK_HOST = "healthcheck.railway.app";
 const instructions = "WFI workflow pilot, for use with fictional data only; not scientific approval. " +
   "Use start_canon_assessment once at the start of an assessment and keep its selection_id and revision. " +
-  "For each reference the workflow requires, read all numbered sections with read_canon_sections, following next_section. " +
+  "In the default sections mode, read every required reference with read_canon_sections and follow next_section through all numbered sections. For the explicitly selected ChatGPT files prototype, use delivery_mode=files with entry_ids instead: verify the actual snapshot/receipt pair, then inspect every required available source and indexed dependency in bounded local outputs. Do not mix remote-section receipts with local file inspection. Reference reading is internal setup, not a paper stage or a user-confirmation boundary: after inspecting one execution-tool result, immediately make the next read in the SAME assistant turn until the available checklist is complete. Receiving or hashing files is not content inspection. Report an actual access, quota or context limit honestly with unread ranges; do not silently skip them. " +
   "Keep review labels, missing dependencies and actual coverage explicit; a digest is not proof that a source was read. " +
   "Missing required references block a complete scientific assessment: report them rather than filling the gap from memory or unindexed or private sources. " +
   "The service takes reference identifiers only, not paper content or personal data. " +
@@ -96,7 +96,7 @@ export async function startAssessmentHttp(opts: {
     const mcp = new McpServer({ name: opts.workflows ? "WFI workflow pilot" : "WFI public reference pilot", version: HTTP_VERSION },
       { instructions: instructions + (opts.workflows ? workflowInstructions + (opts.delivery ? " For ChatGPT with the verified guide prompt request delivery_mode=attachments. For Claude request delivery_mode=https, preserving its original verified-download route; HTTPS remains the backwards-compatible default. Authenticate the original publication using the separate WFI guide record in the current user message or actual independent tagged web retrieval; all original member and committed-pin checks remain mandatory before code. The original HTTPS transport remains the default for legacy callers and Claude; it is an explicit fallback for ChatGPT attachment mode." : "") : "") });
     active.add(mcp);
-    registerAssessmentReferenceTools(mcp, sessions);
+    registerAssessmentReferenceTools(mcp, sessions, origin);
     if (opts.workflows) registerWorkflowTools(mcp, opts.workflows, sessions, opts.delivery, origin);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { active.delete(mcp); void mcp.close(); });

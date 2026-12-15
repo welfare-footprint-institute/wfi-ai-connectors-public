@@ -115,6 +115,11 @@ export class AssessmentReferences {
     return structuredClone(await this.client.getIndex());
   }
 
+  async describe(id: string) {
+    return { ...structuredClone(await this.client.getEntry(id, false)), revision: this.identity.revision,
+      scientific_approval: "not_established", limits: "Metadata only; source retrieval/inspection is not established." };
+  }
+
   async read(id: string) {
     const result = await this.client.getEntry(id, true);
     const text = result.content!;
