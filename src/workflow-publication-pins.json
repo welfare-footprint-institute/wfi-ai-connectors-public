@@ -22,5 +22,9 @@
   "workflow-pilot-baseline-2026-12-04.1": {
     "bytes": 30969,
     "sha256": "5dc1899990818ed1ab1deec5ae3cf683dd9a98c9ecf4e2560d25810c74e139c6"
+  },
+  "workflow-pilot-2026-12-15.1": {
+    "bytes": 6614,
+    "sha256": "2f3f27797b343b06b6c35ca737629341de165c588154871de9de545e8092e43c"
   }
 }

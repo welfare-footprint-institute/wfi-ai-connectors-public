@@ -1,0 +1,12 @@
+{
+  "module-i": "module-i-workflow-prototype-0.1.15-pilot.5",
+  "affectmap": "wfi-affectmap/0.1.6-pilot.5",
+  "hedonic-track": "wfi-hedonic-track/0.1.4-pilot.3",
+  "module-iv-testbed": "wfi-module-iv-testbed/0.1.4-pilot.3",
+  "affective-ceiling": "wfi-affective-ceiling/0.1.4-pilot.3",
+  "module-iv-public": "wfi-module-iv-public/0.1.2-pilot.3",
+  "wff-companion": "wfi-wff-companion/0.1.2-pilot.3",
+  "research-robustness": "wfi-research-robustness/0.1.2-pilot.3",
+  "impact-assessment": "wfi-impact-assessment/0.1.2-pilot.3",
+  "neurophilosopher": "wfi-neurophilosopher/0.1.1-pilot.1"
+}

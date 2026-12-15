@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { WorkflowCatalogue } from "../src/workflow-mcp.js";
-import { committedWorkflowPins, isExecutableFile, pinsFromCatalogue } from "../src/workflow-pins.js";
+import { committedWorkflowPins, isExecutableFile, pinsFromCatalogue, workflowPinsSchema } from "../src/workflow-pins.js";
 import { startAssessmentHttp } from "../src/assessment-http.js";
 
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
@@ -80,18 +80,18 @@ it("keeps the committed pins file valid and classifies code by extension", () =>
   for (const name of ["SKILL.md", "knowledge/step_01.md", "EXPORT.md", "schema.json"]) expect(isExecutableFile(name)).toBe(false);
 });
 
-it("retains five exact releases and refuses overflow instead of silently evicting old checkers", () => {
+it("retains sixteen exact releases and refuses overflow instead of silently evicting old checkers", () => {
   let retained = pins();
-  for (let version = 2; version <= 5; version++) {
+  for (let version = 2; version <= 16; version++) {
     const next = catalogue(); next.workflows[0].package_version = `0.${version}`;
     retained = pinsFromCatalogue(next.workflows, {"module-i": `invented-v0.${version}`}, retained);
   }
   const c = new WorkflowCatalogue(catalogue(), {pins: retained});
-  expect(retained.workflows['module-i'].map(r => r.package_version)).toEqual(['0.5', '0.4', '0.3', '0.2', '0.1']);
+  expect(retained.workflows['module-i'].map(r => r.package_version)).toEqual(Array.from({length:16},(_,i)=>'0.'+(16-i)));
   expect(c.start('module-i').package_version).toBe('0.1');
-  const overflow = catalogue(); overflow.workflows[0].package_version = '0.6';
-  expect(() => pinsFromCatalogue(overflow.workflows, {'module-i': 'invented-v0.6'}, retained)).toThrow();
-  expect(retained.workflows['module-i']).toHaveLength(5);
+  const overflow = catalogue(); overflow.workflows[0].package_version = '0.17';
+  expect(() => pinsFromCatalogue(overflow.workflows, {'module-i': 'invented-v0.17'}, retained)).toThrow();
+  expect(retained.workflows['module-i']).toHaveLength(16);
 });
 
 it("refuses to start on a public origin with unpinned workflows", async () => {
@@ -130,4 +130,13 @@ it("exposes only pinned WFI ZIP downloads and resolves retained checkers without
     expect(unlisted.start('module-i').package_download).toBeNull();
     expect(()=>unlisted.package('module-i','0.1')).toThrow('Exact reviewed package unavailable');
   }
+});
+
+it("accepts all 48 exact committed checkers without dropping previous tool versions, and bounds retention", () => {
+  const all=committedWorkflowPins();
+  expect(Object.values(all.workflows).flat()).toHaveLength(48);
+  expect(all.workflows["module-i"]).toHaveLength(6);
+  expect(all.workflows.affectmap).toHaveLength(6);
+  const tooMany=structuredClone(all);tooMany.workflows["module-i"]=Array.from({length:17},(_,i)=>({...all.workflows["module-i"][0],package_version:"synthetic-"+i}));
+  expect(()=>workflowPinsSchema.parse(tooMany)).toThrow();
 });
