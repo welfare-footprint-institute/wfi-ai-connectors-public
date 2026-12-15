@@ -1,5 +1,15 @@
 # Shared workflow file delivery
 
+## Selective candidate 0.4.4
+
+The current candidate enables connector-delivered files only for Neurophilosopher, Research Robustness and Impact Assessment. The compiled allowlist is enforced before new Canon selection and on exact attachment lookups. Impact Assessment remains conditional on its final native acceptance; this configuration is not production clearance. All ten workflows and all 46 original exact checkers retain their existing HTTPS/default route. Other workflows reject an explicit attachment request with an actionable message, without silently starting another route or selecting references.
+
+New starts include the actual original reference selection in the data-only verification input at a content-addressed URI; recovery omits it. Explicit null selection failures remain visible so the original non-WFF applicability policy can operate; required scientific references are never invented or bypassed. Oversized or malformed nonnull selection data is rejected. No source package, scientific instruction, original publication or member pin changes. Unaccepted Canon-file and reader experiments are excluded.
+
+Staging source checks pass; final current-build native launch/save/reopening and independent review are required before production. Automatic continuation is a separate synthetic experiment and is not included in the live route.
+
+## Earlier shared candidate history
+
 The candidate HTTP 0.4.3 keeps the same five MCP tools, ten-tool menu, source
 policies and coherent Canon selection. Explicit `delivery_mode=attachments` returns the original public ZIP, publication
 and a data-only verification-input.json as standard embedded-resource attachments. HTTPS remains the backwards-compatible

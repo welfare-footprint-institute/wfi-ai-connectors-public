@@ -95,7 +95,18 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   const second:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
   expect(second.content[3].resource.uri).not.toBe(fresh.content[3].resource.uri);
   expect(JSON.parse(second.content[3].resource.text).reference_selection.selection_id).toBe('another');
+  for(const reference_selection of [{selection_id:'',entries:[]},{selection_id:1,entries:[]},{selection_id:'bad',entries:'bad'}]){
+   const malformed=JSON.parse(fresh.content[0].text);malformed.reference_selection=reference_selection;expect(()=>delivery.attach(malformed)).toThrow('Original start selection unavailable');
+  }
+  const oversized=JSON.parse(fresh.content[0].text);oversized.reference_selection.padding='x'.repeat(1024*1024);expect(()=>delivery.attach(oversized)).toThrow('exceeds delivery limit');
+  start.mockRejectedValueOnce(new Error('synthetic reference outage'));
+  const unavailable:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
+  expect(unavailable.isError).not.toBe(true);expect(unavailable.content).toHaveLength(4);
+  expect(JSON.parse(unavailable.content[3].resource.text).reference_selection).toBeNull();
+  expect(JSON.parse(unavailable.content[0].text).reference_error).toBe('synthetic reference outage');
+  expect(JSON.parse(unavailable.content[0].text).reference_limit).toContain('Do not claim a complete scientific assessment');
+
   const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
-  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(3);
+  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(4);
  }finally{await client.close();await server.close();}
 });
