@@ -1,4 +1,6 @@
 import {expect,it,vi} from 'vitest';
+import {readFileSync} from 'node:fs';
+import publicationPins from '../src/workflow-publication-pins.json' with {type:'json'};
 import {createHash} from 'node:crypto';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
@@ -80,4 +82,13 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
   expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(3);
  }finally{await client.close();await server.close();}
+});
+
+it('binds every retained package release to the exact committed original publication',()=>{
+ const tags=new Set(Object.values(committedWorkflowPins().workflows).flat().map(p=>p.release.split('/tag/')[1]));
+ expect(new Set(Object.keys(publicationPins))).toEqual(tags);
+ for(const tag of tags){
+  const raw=readFileSync(new URL('../releases/'+tag+'.json',import.meta.url));
+  expect(publicationPins[tag as keyof typeof publicationPins]).toEqual({bytes:raw.length,sha256:createHash('sha256').update(raw).digest('hex')});
+ }
 });

@@ -132,11 +132,11 @@ it("exposes only pinned WFI ZIP downloads and resolves retained checkers without
   }
 });
 
-it("accepts all 50 exact committed checkers without dropping previous tool versions, and bounds retention", () => {
+it("accepts all 52 exact committed checkers without dropping previous tool versions, and bounds retention", () => {
   const all=committedWorkflowPins();
-  expect(Object.values(all.workflows).flat()).toHaveLength(50);
-  expect(all.workflows["module-i"]).toHaveLength(7);
-  expect(all.workflows.affectmap).toHaveLength(7);
+  expect(Object.values(all.workflows).flat()).toHaveLength(52);
+  expect(all.workflows["module-i"]).toHaveLength(8);
+  expect(all.workflows.affectmap).toHaveLength(8);
   const tooMany=structuredClone(all);tooMany.workflows["module-i"]=Array.from({length:17},(_,i)=>({...all.workflows["module-i"][0],package_version:"synthetic-"+i}));
   expect(()=>workflowPinsSchema.parse(tooMany)).toThrow();
 });
