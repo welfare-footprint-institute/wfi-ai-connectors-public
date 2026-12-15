@@ -9,13 +9,22 @@ const pins=JSON.parse(readFileSync('src/workflow-pins.json','utf8'));
 const pubPins=JSON.parse(readFileSync('src/workflow-publication-pins.json','utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const client=new Client({name:'WFI shared delivery verification',version:'0.4.3'});
-const results=[];
+const enabled=JSON.parse(readFileSync('src/ordinary-chat-workflows.json','utf8'));
+const results=[];let legacyCheckers=0,deniedAttachments=0;
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(origin+'/mcp')));
  const tools=await client.listTools();assert.equal(tools.tools.length,5);
  const menu=await client.callTool({name:'list_wfi_workflows',arguments:{}});assert.equal(menu.content.length,1);
  assert.equal(JSON.parse(menu.content[0].text).workflows.length,10);
  for(const [id,releases] of Object.entries(pins.workflows))for(const pin of releases){
+  const legacy=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version}});
+  assert.notEqual(legacy.isError,true);assert.equal(legacy.content.length,1);
+  assert.equal(JSON.parse(legacy.content[0].text).package_download.package_version,pin.package_version);legacyCheckers++;
+  if(!enabled.includes(id)){
+   const denied=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version,delivery_mode:'attachments'}});
+   assert.equal(denied.isError,true);assert.equal(denied.content.length,1);assert.match(denied.content[0].text,/not enabled/);deniedAttachments++;continue;
+  }
+
   const r=await client.callTool({name:'list_wfi_workflows',arguments:{workflow_id:id,package_version:pin.package_version,delivery_mode:"attachments"}});
   assert.notEqual(r.isError,true);assert.equal(r.content.length,4);const info=JSON.parse(r.content[0].text);
   assert.equal(info.reference_selection,undefined);
@@ -34,7 +43,7 @@ try{
  for(const args of [{workflow_id:'module-i',package_version:'latest'},{workflow_id:'wfi-neurophilosopher',package_version:'wfi-neurophilosopher/0.1.1-pilot.1'},{workflow_id:'module-i'},{workflow_id:'module-i',package_version:'absent',paper:'REJECT_THIS_SYNTHETIC_FIELD'}]){
   const r=await client.callTool({name:'list_wfi_workflows',arguments:args});assert.equal(r.isError,true);assert.equal(r.content.length,1);
  }
- const evidence={result:'passed',origin,tools:5,menu_workflows:10,exact_archives:results,negative_lookups:'passed',native_materialization:'not tested by this probe'};
+ const evidence={result:'passed',origin,tools:5,menu_workflows:10,eligible_workflows:enabled,legacy_checkers:legacyCheckers,denied_attachment_checkers:deniedAttachments,exact_archives:results,negative_lookups:'passed',native_materialization:'not tested by this probe'};
  if(process.argv[3])writeFileSync(process.argv[3],JSON.stringify(evidence,null,2)+'\n');
- console.log(JSON.stringify({result:evidence.result,tools:5,workflows:10,retained_archives:results.length,negative_lookups:'passed'}));
+ console.log(JSON.stringify({result:evidence.result,tools:5,workflows:10,attachment_checkers:results.length,legacy_checkers:legacyCheckers,denied_attachment_checkers:deniedAttachments,negative_lookups:'passed'}));
 }finally{await client.close();}

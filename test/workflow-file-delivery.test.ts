@@ -8,6 +8,7 @@ import {WorkflowCatalogue,registerWorkflowTools} from '../src/workflow-mcp.js';
 import {committedWorkflowPins} from '../src/workflow-pins.js';
 import source from '../src/file-delivery-workflow-assets.json' with {type:'json'};
 import type {AssessmentReferenceSessions} from '../src/assessment-mcp.js';
+import enabled from '../src/ordinary-chat-workflows.json' with {type:'json'};
 const tag='workflow-pilot-2026-12-10.2';
 function fixture(){
  const pins=committedWorkflowPins();pins.workflows={neurophilosopher:pins.workflows.neurophilosopher};
@@ -25,10 +26,30 @@ it('rejects missing baked delivery, tampered original bytes, fake publications a
  const forged={[tag]:{bytes:Buffer.byteLength(bad.publications[tag]),sha256:createHash('sha256').update(bad.publications[tag]).digest('hex')}};
  expect(()=>new WorkflowFileDelivery(bad,pins,forged)).toThrow('Member pin mismatch');
 });
+it('restricts ordinary Chat attachments before Canon selection while retaining the other HTTPS routes',async()=>{
+ const {pins,input}=fixture();const delivery=new WorkflowFileDelivery(input,pins);
+ expect(new Set(enabled).size).toBe(enabled.length);
+ expect(enabled.every(id=>Object.hasOwn(committedWorkflowPins().workflows,id))).toBe(true);
+ expect(enabled).toEqual(['neurophilosopher','research-robustness','impact-assessment']);
+ const selected={...source.workflow,id:'module-i'};
+ const catalogue={list:()=>({workflows:[selected,source.workflow]}),start:()=>selected,package:()=>selected} as unknown as WorkflowCatalogue;
+ const start=vi.fn(async()=>({selection_id:'fixture',entries:[]}));
+ const server=new McpServer({name:'selective delivery',version:'0'});
+ registerWorkflowTools(server,catalogue,{start} as unknown as AssessmentReferenceSessions,delivery);
+ const client=new Client({name:'test',version:'0'});const [a,b]=InMemoryTransport.createLinkedPair();await Promise.all([server.connect(b),client.connect(a)]);
+ try{
+  for(const name of ['start_wfi_workflow','list_wfi_workflows']){
+   const args=name==='list_wfi_workflows'?{workflow_id:'module-i',package_version:'retained',delivery_mode:'attachments'}:{workflow_id:'module-i',delivery_mode:'attachments'};
+   const denied:any=await client.callTool({name,arguments:args});expect(denied.isError).toBe(true);expect(denied.content).toHaveLength(1);expect(denied.content[0].text).toContain('not enabled');expect(start).not.toHaveBeenCalled();
+  }
+  const menu:any=await client.callTool({name:'list_wfi_workflows',arguments:{}});expect(JSON.parse(menu.content[0].text).workflows).toHaveLength(2);expect(JSON.parse(menu.content[0].text).ordinary_chat_file_delivery.pilot_workflow_ids).toEqual(enabled);
+  const legacy:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'module-i'}});expect(legacy.isError).not.toBe(true);expect(legacy.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(1);
+ }finally{await client.close();await server.close();}
+});
 it('integrates five existing tools: listing has no attachments, exact recovery has real files and no Canon, new start selects once',async()=>{
  const {pins,input}=fixture();const delivery=new WorkflowFileDelivery(input,pins);
  const catalogue=new WorkflowCatalogue({schema_version:'wfi.workflow-catalogue/0.1',workflows:[source.workflow]},{pins});
- const start=vi.fn(async()=>({selection_id:'fixture'}));
+ const start=vi.fn(async()=>({selection_id:'fixture',entries:[]}));
  const server=new McpServer({name:'shared delivery',version:'0'});registerWorkflowTools(server,catalogue,{start} as unknown as AssessmentReferenceSessions,delivery,'https://example.test');
  const client=new Client({name:'test',version:'0'});const [a,b]=InMemoryTransport.createLinkedPair();await Promise.all([server.connect(b),client.connect(a)]);
  try{
@@ -67,7 +88,14 @@ it('integrates five existing tools: listing has no attachments, exact recovery h
   expect(wrong.isError).toBe(true);expect(wrong.content).toHaveLength(1);expect(start).not.toHaveBeenCalled();
   const fresh:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
   expect(fresh.content).toHaveLength(4);expect(start).toHaveBeenCalledTimes(1);
+  const startData=JSON.parse(fresh.content[3].resource.text);expect(startData.reference_selection).toEqual({selection_id:'fixture',entries:[]});
+  expect(fresh.content[3].resource.uri).toMatch(/\/starts\/[a-f0-9]{64}\/verification-input.json$/);
+  expect(verification).not.toHaveProperty('reference_selection');
+  start.mockResolvedValueOnce({selection_id:'another',entries:[]});
+  const second:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher',delivery_mode:'attachments'}});
+  expect(second.content[3].resource.uri).not.toBe(fresh.content[3].resource.uri);
+  expect(JSON.parse(second.content[3].resource.text).reference_selection.selection_id).toBe('another');
   const legacyStart:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'neurophilosopher'}});
-  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(2);
+  expect(legacyStart.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(3);
  }finally{await client.close();await server.close();}
 });
