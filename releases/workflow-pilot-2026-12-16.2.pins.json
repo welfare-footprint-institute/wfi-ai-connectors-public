@@ -1,0 +1,35 @@
+{
+  "schema_version": "wfi.workflow-pins/0.1",
+  "workflows": {
+    "neurophilosopher": [
+      {
+        "archive_sha256": "78a7f014f422a29509ecbf5359752058c0dd1c5f82fa0872ec68117a24401497",
+        "description": "Explore philosophical ideas through WFI's six-step Neurophilosopher workflow, based on the original version-32 instructions. Experimental pilot; scientific claims require review.",
+        "files": {
+          "CANON_MAP.json": "7e4c9bc371f265536609bd549d38645d565045fada80db5c24e45a17f46fd983",
+          "COMMON_WORKFLOW.md": "67ba3d49a639fd08fb6f88696236772fafa5c6598b9c26727826fb0c12c37d5e",
+          "EXPORT.md": "bbe46975534978f737cbf2b6820ad9ed7b66802b6b703cd9ddb4285662b5fce7",
+          "ORIGINAL_INSTRUCTIONS_V32.md": "986a7b1827bd9e14d9495b93bcbe21cdd358b8a290835a9f4f828c705aa5c4ff",
+          "PAPER_WORKFLOW.md": "7bb75ffb2e7f5c42907aef1ab6d9e0aca549b67eaa4b68a97df101d87fbde9aa",
+          "PILOT_RELEASE.json": "de08e7782a0701b9a4d3cc37ea2f9cf822928485506f3681d111411522f6fdd1",
+          "PROCEDURE.md": "472f141004d44aab80c2f629af2736ff8d7f7e268d269b9dee656455f67f9b4a",
+          "RECORD_CONTRACT.json": "9327cec30ef2265a5b3e47bd1fd8abd6fad3b53c9355ba4f584d07394b8e2bb4",
+          "REFERENCE_ACCESS.md": "07f820c39ff991d0d014ab289258610f5dbc226db4e26b26edd9c2dfe6bcb2e1",
+          "RUNTIME.md": "a5bcc07df3ae9ef89bdd896def3d139ab4372ddb91fca32e3e5e432ddaf9b0ac",
+          "SKILL.md": "36c27e23cdcb66b11da087320014b4f9ce288f3a6364a2fec42cf26b2d78be66",
+          "SOURCE_POLICY.md": "f017ce09deafe4f176065f9b6d9432eae77a298a6dba56e9ad466d7fde579407",
+          "paper_store.py": "e4aa7328b217ecaa6917265f439c78feadbe0c6d732ef9e01008e75c12d79e5c",
+          "practice_bundle.py": "1e0b40aba74ff0af4103d87b6c596d0cc7e9df9c725b916be46398c9c34b540c",
+          "release.json": "68a5507c5b42360783b8852ac4cc3101831504bc7d0443d5aaaf20ba0e4801d6",
+          "source.json": "e1c33a2d14c0e113770142cd4953aef6cd651101635e775b3327429dfc84fed3",
+          "tool_record.py": "c3a91c76ecc232ee879610646cf0e614b649648dcbe69486783206e64f57538d",
+          "workflow_runtime.py": "1ad61304d9ce126e5a9107d7558384628370802ff1d0c4723dbb019cc114b12b"
+        },
+        "name": "Neurophilosopher",
+        "package_id": "wfi-neurophilosopher",
+        "package_version": "wfi-neurophilosopher/0.1.2-pilot.2",
+        "release": "https://github.com/welfare-footprint-institute/wfi-ai-connectors-public/releases/tag/workflow-pilot-2026-12-16.2"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { WorkflowCatalogue } from "../src/workflow-mcp.js";
-import { committedWorkflowPins, isExecutableFile, pinsFromCatalogue } from "../src/workflow-pins.js";
+import { committedWorkflowPins, workflowPinsSchema, isExecutableFile, pinsFromCatalogue } from "../src/workflow-pins.js";
 import { startAssessmentHttp } from "../src/assessment-http.js";
 
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
@@ -80,18 +80,21 @@ it("keeps the committed pins file valid and classifies code by extension", () =>
   for (const name of ["SKILL.md", "knowledge/step_01.md", "EXPORT.md", "schema.json"]) expect(isExecutableFile(name)).toBe(false);
 });
 
-it("retains five exact releases and refuses overflow instead of silently evicting old checkers", () => {
+it("retains six exact releases and refuses overflow instead of silently evicting old checkers", () => {
   let retained = pins();
-  for (let version = 2; version <= 5; version++) {
+  for (let version = 2; version <= 6; version++) {
     const next = catalogue(); next.workflows[0].package_version = `0.${version}`;
     retained = pinsFromCatalogue(next.workflows, {"module-i": `invented-v0.${version}`}, retained);
   }
   const c = new WorkflowCatalogue(catalogue(), {pins: retained});
-  expect(retained.workflows['module-i'].map(r => r.package_version)).toEqual(['0.5', '0.4', '0.3', '0.2', '0.1']);
+  expect(retained.workflows['module-i'].map(r => r.package_version)).toEqual(['0.6', '0.5', '0.4', '0.3', '0.2', '0.1']);
   expect(c.start('module-i').package_version).toBe('0.1');
-  const overflow = catalogue(); overflow.workflows[0].package_version = '0.6';
-  expect(() => pinsFromCatalogue(overflow.workflows, {'module-i': 'invented-v0.6'}, retained)).toThrow();
-  expect(retained.workflows['module-i']).toHaveLength(5);
+  const overflow = catalogue(); overflow.workflows[0].package_version = '0.7';
+  expect(() => pinsFromCatalogue(overflow.workflows, {'module-i': 'invented-v0.7'}, retained)).toThrow();
+  expect(retained.workflows['module-i']).toHaveLength(6);
+  const versions = retained.workflows['module-i'];
+  versions[5] = versions[0];
+  expect(workflowPinsSchema.safeParse(retained).success).toBe(false);
 });
 
 it("refuses to start on a public origin with unpinned workflows", async () => {
