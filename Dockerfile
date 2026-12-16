@@ -13,8 +13,8 @@ COPY releases ./releases
 RUN npm run typecheck && npm test \
     && python3 -m unittest discover -s test -p 'test_*.py'
 RUN python3 scripts/build-pilot-catalogue.py \
-    --manifest releases/workflow-pilot-2026-12-07.3.json \
-    --manifest releases/workflow-pilot-2026-12-10.2.json --output /tmp/catalogue.json \
+    --manifest releases/workflow-pilot-2026-12-16.1.json \
+    --manifest releases/workflow-pilot-2026-12-16.2.json --output /tmp/catalogue.json \
     && cp /tmp/catalogue.json src/deployment-catalogue.json \
     && python3 scripts/build-workflow-delivery.py --output /tmp/delivery.json \
     && cp /tmp/delivery.json src/workflow-delivery-assets.json && npm run build

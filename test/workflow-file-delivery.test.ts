@@ -11,7 +11,12 @@ import type {AssessmentReferenceSessions} from '../src/assessment-mcp.js';
 import enabled from '../src/ordinary-chat-workflows.json' with {type:'json'};
 const tag='workflow-pilot-2026-12-10.2';
 function fixture(){
- const pins=committedWorkflowPins();pins.workflows={neurophilosopher:pins.workflows.neurophilosopher};
+ // This fixture contains just the archived December 10 package, even after newer releases.
+ const pins=committedWorkflowPins();
+ const archived=pins.workflows.neurophilosopher.filter(p=>p.package_version===source.workflow.package_version);
+ expect(archived).toHaveLength(1);
+ expect(archived[0].release.endsWith('/'+tag)).toBe(true);
+ pins.workflows={neurophilosopher:archived};
  const input={schema_version:'wfi.workflow-file-delivery/0.1',publications:{[tag]:source.publication_text},archives:[{workflow_id:'neurophilosopher',package_version:source.workflow.package_version,archive_base64:source.archive_base64}]};
  return {pins,input};
 }
