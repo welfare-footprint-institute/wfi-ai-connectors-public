@@ -19,6 +19,14 @@
     "bytes": 3835,
     "sha256": "6b184b172f3ab99cbd7dd4228fabae2680e360bb48e2e864078914749721bcd5"
   },
+  "workflow-pilot-2026-12-16.1": {
+    "bytes": 33832,
+    "sha256": "1e0f3745b969a120381f61d677dbebeb37fbee3d559cf96dce0b60433ba12902"
+  },
+  "workflow-pilot-2026-12-16.2": {
+    "bytes": 3987,
+    "sha256": "e1f66eae15208db3d29c990b2a83cd66f74840bc028b07fa14ce024190fb7f11"
+  },
   "workflow-pilot-baseline-2026-12-04.1": {
     "bytes": 30969,
     "sha256": "5dc1899990818ed1ab1deec5ae3cf683dd9a98c9ecf4e2560d25810c74e139c6"
