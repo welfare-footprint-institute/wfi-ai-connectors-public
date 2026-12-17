@@ -22,7 +22,9 @@ The older synthetic reference diagnostic remains in the project; do not modify i
 
 ## Reviewed deployment path
 
-1. Repository administrators enforce protected `main`: PR, one approving review from another GitHub user, latest-push approval, required successful check, no force push/deletion or bypass. The connector already has an active ruleset requiring `test` and protects all tags against update/deletion. The private website repository still needs its `pilot-site` required-check ruleset. An agent review does not satisfy GitHub's separate required-user approval.
+**Before any production reliability fix**, apply the [side-by-side testing requirement](../docs/reliability-testing.md). The release owner checks the reviewed evidence before a manual deployment or a merge that deploys. Missing evidence means hold.
+
+1. As checked on 17 December 2026, both protected main branches require a pull request, block force pushes and deletion, and require a passing check (`test` for the connector and `pilot-site` for the workbench). Neither requires a separate GitHub approval. The release evidence review is a distinct operational requirement.
 2. Make only the two named repositories available to the Railway GitHub App. The WFI account's Connect Repo picker currently offers Configure GitHub App/no repositories; this prerequisite is not yet resolved.
 3. Connect each existing service to its repository's **main**, root `/`, default root `Dockerfile`. Enable **Wait for CI**; disable PR environments and branch deployments for these production services. Keep existing service IDs/domains. Do not select an unmerged feature branch to deploy a fix.
 4. Require the complete CI workflow on every main push, without cancellation/path-filter exceptions. Both source images perform mandatory build verification too. Railway Wait for CI alone is not universal enforcement: skipped/neutral checks and some cancelled runs do not block it. See [Railway's documented behavior](https://docs.railway.com/deployments/github-autodeploys).
