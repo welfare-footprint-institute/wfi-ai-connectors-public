@@ -35,8 +35,10 @@ it('restricts ordinary Chat attachments before Canon selection while retaining t
  const {pins,input}=fixture();const delivery=new WorkflowFileDelivery(input,pins);
  expect(new Set(enabled).size).toBe(enabled.length);
  expect(enabled.every(id=>Object.hasOwn(committedWorkflowPins().workflows,id))).toBe(true);
- expect(enabled).toEqual(['neurophilosopher','research-robustness','impact-assessment']);
- const selected={...source.workflow,id:'module-i'};
+ expect(enabled).toHaveLength(10);
+ expect([...enabled].sort()).toEqual(Object.keys(committedWorkflowPins().workflows).sort());
+ for(const id of enabled) expect(delivery.allows(id)).toBe(true);
+ const selected={...source.workflow,id:'unlisted-workflow'};
  const catalogue={list:()=>({workflows:[selected,source.workflow]}),start:()=>selected,package:()=>selected} as unknown as WorkflowCatalogue;
  const start=vi.fn(async()=>({selection_id:'fixture',entries:[]}));
  const server=new McpServer({name:'selective delivery',version:'0'});
@@ -44,11 +46,11 @@ it('restricts ordinary Chat attachments before Canon selection while retaining t
  const client=new Client({name:'test',version:'0'});const [a,b]=InMemoryTransport.createLinkedPair();await Promise.all([server.connect(b),client.connect(a)]);
  try{
   for(const name of ['start_wfi_workflow','list_wfi_workflows']){
-   const args=name==='list_wfi_workflows'?{workflow_id:'module-i',package_version:'retained',delivery_mode:'attachments'}:{workflow_id:'module-i',delivery_mode:'attachments'};
+   const args=name==='list_wfi_workflows'?{workflow_id:'unlisted-workflow',package_version:'retained',delivery_mode:'attachments'}:{workflow_id:'unlisted-workflow',delivery_mode:'attachments'};
    const denied:any=await client.callTool({name,arguments:args});expect(denied.isError).toBe(true);expect(denied.content).toHaveLength(1);expect(denied.content[0].text).toContain('not enabled');expect(start).not.toHaveBeenCalled();
   }
   const menu:any=await client.callTool({name:'list_wfi_workflows',arguments:{}});expect(JSON.parse(menu.content[0].text).workflows).toHaveLength(2);expect(JSON.parse(menu.content[0].text).ordinary_chat_file_delivery.pilot_workflow_ids).toEqual(enabled);
-  const legacy:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'module-i'}});expect(legacy.isError).not.toBe(true);expect(legacy.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(1);
+  const legacy:any=await client.callTool({name:'start_wfi_workflow',arguments:{workflow_id:'unlisted-workflow'}});expect(legacy.isError).not.toBe(true);expect(legacy.content).toHaveLength(1);expect(start).toHaveBeenCalledTimes(1);
  }finally{await client.close();await server.close();}
 });
 it('integrates five existing tools: listing has no attachments, exact recovery has real files and no Canon, new start selects once',async()=>{

@@ -1,8 +1,12 @@
 # Shared workflow file delivery
 
-## Selective candidate 0.4.4
+## Ten-workflow candidate 0.4.5
 
-The current candidate enables connector-delivered files only for Neurophilosopher, Research Robustness and Impact Assessment. The compiled allowlist is enforced before new Canon selection and on exact attachment lookups. Impact Assessment remains conditional on its final native acceptance; this configuration is not production clearance. All ten workflows and all 46 original exact checkers retain their existing HTTPS/default route. Other workflows reject an explicit attachment request with an actionable message, without silently starting another route or selecting references.
+The verified ChatGPT guide can request attachments for each of the ten named workflows, including retained versions. Only the explicit list in `src/ordinary-chat-workflows.json` is eligible. A new workflow needs review before inclusion. No release fingerprint, package, Canon selection rule or default HTTPS behavior changes. Menu availability alone is not evidence that ChatGPT opened, verified or saved an assessment. Hold promotion pending matched native comparisons and independent review.
+
+## Earlier selective candidate 0.4.4
+
+Version 0.4.4 enabled connector-delivered files only for Neurophilosopher, Research Robustness and Impact Assessment. The compiled allowlist is enforced before new Canon selection and on exact attachment lookups. Impact Assessment remains conditional on its final native acceptance; this configuration is not production clearance. All ten workflows and all 46 original exact checkers retain their existing HTTPS/default route. Other workflows reject an explicit attachment request with an actionable message, without silently starting another route or selecting references.
 
 New starts include the actual original reference selection in the data-only verification input at a content-addressed URI; recovery omits it. Explicit null selection failures remain visible so the original non-WFF applicability policy can operate; required scientific references are never invented or bypassed. Oversized or malformed nonnull selection data is rejected. No source package, scientific instruction, original publication or member pin changes. Unaccepted Canon-file and reader experiments are excluded.
 
