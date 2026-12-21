@@ -77,7 +77,7 @@ jobs:
             }
           }
           assert.equal(checkers,56);
-          assert.equal(attachedCheckers,14);
-          assert.deepEqual(delivery.enabledWorkflowIds,["neurophilosopher","research-robustness","impact-assessment"]);
+          assert.equal(attachedCheckers,checkers);
+          assert.deepEqual([...delivery.enabledWorkflowIds].sort(),Object.keys(pins.workflows).sort());
           assert.throws(()=>deploymentCatalogue({...process.env,WFI_WORKFLOW_CATALOGUE_GZIP_BASE64:"blocked-canary"}));
-          console.log("Production image: ten workflows, 56 exact checkers, 14 selected attachment checkers, overrides rejected");'
+          console.log("Production image: ten workflows, 56 exact checkers, 56 attachment checkers, overrides rejected");'
