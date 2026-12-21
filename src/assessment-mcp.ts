@@ -24,14 +24,29 @@ function sections(text: string, limit: number): string[] {
 type Source = Awaited<ReturnType<AssessmentReferences["read"]>>;
 type CachedSource = { metadata: Omit<Source, "content">; parts: string[] };
 
+type Selection = ReturnType<AssessmentReferences["selection"]>;
+type Snapshot = {
+  references: AssessmentReferences;
+  allowedIds: Set<string>;
+  sources: Map<string, Promise<CachedSource>>;
+  users: number;
+  bytes: number;
+};
+
+// Keep the old bound on expensive concurrent starts and distinct publications.
+// Each lightweight handle still has its own identity, expiry and prepared totals.
+const MAX_STARTS = 32;
+const MAX_SNAPSHOTS = 32;
+
 /** Keep one manager across the transport's requests. IDs are bounded lookup
  * handles, NOT authentication. Use only with public references. Restart loses
  * selections and must fail visibly; durable/resume/auth policies are not built.
  */
 export class AssessmentReferenceSessions {
+  private readonly snapshots = new Map<string, Snapshot>();
   private readonly selected = new Map<string, {
-    references: AssessmentReferences; allowedIds: Set<string>; sources: Map<string, Promise<CachedSource>>;
-    preparedSourceSections: Map<string, number>; lastUsed: number; bytes: number; reading: number;
+    identity: Selection; snapshot: Snapshot; sources: Map<string, Promise<CachedSource>>;
+    preparedSourceSections: Map<string, number>; lastUsed: number; reading: number;
   }>();
   private cachedBytes = 0;
   private starting = 0;
@@ -47,7 +62,7 @@ export class AssessmentReferenceSessions {
     idleMs?: number; clock?: () => number;
   }) {
     this.sectionBytes = opts.sectionBytes ?? 8000;
-    this.maxSelections = opts.maxSelections ?? 32;
+    this.maxSelections = opts.maxSelections ?? 128;
     this.idleMs = opts.idleMs ?? 8 * 60 * 60 * 1000;
     this.now = opts.clock ?? Date.now;
     if (!Number.isInteger(this.sectionBytes) || this.sectionBytes < 128 || this.sectionBytes > 32768 ||
@@ -61,13 +76,18 @@ export class AssessmentReferenceSessions {
   private releaseIdle() {
     const cutoff = this.now() - this.idleMs;
     for (const [id, state] of this.selected) {
-      if (state.reading === 0 && state.lastUsed <= cutoff) { this.selected.delete(id); this.cachedBytes -= state.bytes; }
+      if (state.reading !== 0 || state.lastUsed > cutoff) continue;
+      this.selected.delete(id);
+      if (--state.snapshot.users === 0) {
+        this.snapshots.delete(state.identity.index_url);
+        this.cachedBytes -= state.snapshot.bytes;
+      }
     }
   }
 
   async start() {
     this.releaseIdle();
-    if (this.selected.size + this.starting >= this.maxSelections) {
+    if (this.starting >= MAX_STARTS || this.selected.size + this.starting >= this.maxSelections) {
       throw new Error("Selection capacity reached; no existing selection replaced");
     }
     // Reserve before the first fetch: rejected concurrent requests must not
@@ -78,8 +98,20 @@ export class AssessmentReferenceSessions {
       const id = randomUUID();
       const { entries, bundles, access_policy, schema_version, index_id, title, description } = await references.catalogue();
       this.releaseIdle();
-      this.selected.set(id, { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(),
-        preparedSourceSections: new Map(), lastUsed: this.now(), bytes: 0, reading: 0 });
+      // Resolve main and validate the index afresh for EVERY new assessment.
+      // No await between checking a revision and attaching this handle to it.
+      const identity = references.selection();
+      let snapshot = this.snapshots.get(identity.index_url);
+      if (!snapshot) {
+        if (this.snapshots.size >= MAX_SNAPSHOTS) throw new Error("Reference snapshot capacity reached; no revision substituted");
+        snapshot = { references, allowedIds: new Set(entries.map(e => e.id)), sources: new Map(), users: 0, bytes: 0 };
+        this.snapshots.set(identity.index_url, snapshot);
+      } else if (snapshot.references.selection().index_received_text_sha256 !== identity.index_received_text_sha256) {
+        throw new Error("Published index changed at a fixed revision; no content substituted");
+      }
+      snapshot.users++;
+      this.selected.set(id, { identity, snapshot, sources: new Map(),
+        preparedSourceSections: new Map(), lastUsed: this.now(), reading: 0 });
       return {
         selection_id: id, ...references.selection(), entries,
         catalogue: { schema_version, index_id, title, description, access_policy, bundles },
@@ -92,6 +124,28 @@ export class AssessmentReferenceSessions {
     }
   }
 
+  private source(snapshot: Snapshot, entryId: string): Promise<CachedSource> {
+    const existing = snapshot.sources.get(entryId);
+    if (existing) return existing;
+    const pending = snapshot.references.read(entryId).then(({ content, ...metadata }) => {
+      if (!content?.trim()) throw new Error("Empty source unavailable; no content substituted");
+      const size = Buffer.byteLength(content, "utf8");
+      if (size > 500000 || this.cachedBytes + size > 16 * 1024 * 1024) {
+        throw new Error("Reference content capacity exceeded; no content substituted");
+      }
+      const parts = sections(content, this.sectionBytes);
+      this.cachedBytes += size;
+      snapshot.bytes += size;
+      return { metadata, parts };
+    }).catch(error => {
+      // Only selections that actually tried this read retain its failure.
+      snapshot.sources.delete(entryId);
+      throw error;
+    });
+    snapshot.sources.set(entryId, pending);
+    return pending;
+  }
+
   async read(input: { selection_id: string; entry_id: string; first_section: number; section_count: number }) {
     this.releaseIdle();
     const state = this.selected.get(input.selection_id);
@@ -100,36 +154,27 @@ export class AssessmentReferenceSessions {
         !Number.isInteger(input.section_count) || input.section_count < 1 || input.section_count > 3) {
       throw new Error("Invalid section range; at most three sections per call");
     }
-    if (!state.allowedIds.has(input.entry_id)) throw new Error("Unknown canon entry; no content substituted");
+    if (!state.snapshot.allowedIds.has(input.entry_id)) throw new Error("Unknown canon entry; no content substituted");
     // Keep an admitted read alive across its asynchronous fetch. Completion,
     // rather than admission, refreshes idle lifetime only for valid content.
     state.reading++;
     try {
       let source = state.sources.get(input.entry_id);
       if (!source) {
-        source = state.references.read(input.entry_id).then(({ content, ...metadata }) => {
-          if (!content?.trim()) throw new Error("Empty source unavailable; no content substituted");
-          const size = Buffer.byteLength(content, "utf8");
-          if (size > 500000 || this.cachedBytes + size > 16 * 1024 * 1024) {
-            throw new Error("Reference content capacity exceeded; no content substituted");
-          }
-          if (this.selected.get(input.selection_id) === state) { this.cachedBytes += size; state.bytes += size; }
-          const parts = sections(content, this.sectionBytes);
-          state.preparedSourceSections.set(input.entry_id, parts.length);
-          return { metadata, parts };
-        });
+        source = this.source(state.snapshot, input.entry_id);
         // A failure remains a failure for this selection, not an automatic retry.
         state.sources.set(input.entry_id, source);
       }
       const { metadata, parts } = await source;
       if (input.first_section > parts.length) throw new Error("Missing section; no content substituted");
       // Failed fetches and out-of-range reads must not refresh idle lifetime.
+      state.preparedSourceSections.set(input.entry_id, parts.length);
       state.lastUsed = this.now();
       const end = Math.min(parts.length, input.first_section + input.section_count - 1);
       const next = end < parts.length ? end + 1 : null;
       return {
-        selection_id: input.selection_id, ...metadata,
-        selection: state.references.selection(),
+        selection_id: input.selection_id, ...structuredClone(metadata),
+        selection: structuredClone(state.identity),
         prepared_source_sections: Object.fromEntries(state.preparedSourceSections),
         prepared_source_sections_note: "Section totals for sources already prepared by this service in this selection. Not read receipts or proof the client received or inspected those sections. Use the actual inspection checklist separately.",
         total_sections: parts.length, next_section: next,

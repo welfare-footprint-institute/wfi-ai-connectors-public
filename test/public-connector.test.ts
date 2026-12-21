@@ -181,3 +181,24 @@ it("does not log caller-supplied unknown tool or RPC names", () => {
     expect.objectContaining({ tool: "[unrecognised]" }), expect.objectContaining({ method: "[unrecognised]" }),
   ]);
 });
+
+it("keeps the first workflow readable after 40 sequential starts over MCP", async () => {
+  const { origin } = await connector();
+  const c = await client(origin);
+  const ids = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const start = decode(await c.callTool({ name: "start_wfi_workflow", arguments: { workflow_id: "module-i" } }));
+    expect(start.reference_selection).toBeTruthy();
+    ids.add(start.reference_selection.selection_id);
+  }
+  expect(ids.size).toBe(40);
+  for (const id of [Array.from(ids)[0], Array.from(ids)[39]]) {
+    const result = decode(await c.callTool({ name: "read_canon_sections", arguments: {
+      selection_id: id, entry_id: "terminology", first_section: 1, section_count: 1,
+    } }));
+    expect(result.selection_id).toBe(id);
+    expect(result.sections[0].text).toBe("Invented terminology text.\n");
+    expect(result.entry.status).toBe("draft_for_scientific_review");
+    expect(result.scientific_approval).toBe("not_established");
+  }
+});
